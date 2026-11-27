@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 import { scaleQuantile } from "d3-scale";
 
@@ -171,22 +172,28 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
         </div>
       </div>
 
-      {/* Tooltip */}
-      {tooltip && (
-        <div
-          style={{ left: tooltip.x + 14, top: tooltip.y + 14 }}
-          className="fixed z-50 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-4 py-3 rounded-xl shadow-xl text-xs"
-        >
-          <div className="font-bold text-sm">{tooltip.name}</div>
-          <div className="flex items-baseline gap-3 mt-1 text-amber-300">
-            <span>
-              <strong className="text-base">{tooltip.units.toLocaleString()}</strong>{" "}
-              dryers
-            </span>
-            <span className="text-slate-400">{tooltip.orders} orders</span>
-          </div>
-        </div>
-      )}
+      {/* Tooltip — portaled to body so `fixed` resolves against the viewport,
+          not the transformed animation wrapper in App.tsx */}
+      {tooltip &&
+        createPortal(
+          <div
+            style={{
+              left: tooltip.x + 180 > window.innerWidth ? tooltip.x - 180 : tooltip.x + 15,
+              top: tooltip.y + 80 > window.innerHeight ? tooltip.y - 70 : tooltip.y + 15,
+            }}
+            className="fixed z-50 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-4 py-3 rounded-xl shadow-xl text-xs"
+          >
+            <div className="font-bold text-sm">{tooltip.name}</div>
+            <div className="flex items-baseline gap-3 mt-1 text-amber-300">
+              <span>
+                <strong className="text-base">{tooltip.units.toLocaleString()}</strong>{" "}
+                dryers
+              </span>
+              <span className="text-slate-400">{tooltip.orders} orders</span>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
