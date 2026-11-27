@@ -5,9 +5,12 @@ import { IndiaMap } from "./components/IndiaMap";
 import { SplashScreen } from "./components/SplashScreen";
 import type { FilterState } from "./types/presence";
 
+const FAMILY_NAMES = ["Sahaj", "Samagra", "Agraj"];
+const SEGMENT_NAMES = ["Farmers", "FPOs", "Others"];
+
 const FISCAL_YEARS = ["ALL", "2022-23", "2023-24", "2024-25", "2025-26"];
-const FAMILIES = ["ALL", "Sahaj", "Samagra", "Agraj"];
-const SEGMENTS = ["ALL", "Farmers", "FPOs", "Others"];
+const FAMILIES = ["ALL", ...FAMILY_NAMES];
+const SEGMENTS = ["ALL", ...SEGMENT_NAMES];
 
 const MIN_SPLASH_MS = 2800;
 
@@ -145,15 +148,24 @@ export default function App() {
     ? stateMetrics.get(selectedState.code)
     : undefined;
 
-  // KPI values scoped to selected state (falls back to national totals)
+  // KPI values scoped to selected state (falls back to national totals).
+  // Breakdowns always list every family/segment so card height never shifts.
   const kpi = useMemo(() => {
+    const pad = (
+      entries: [string, number][],
+      names: string[]
+    ): [string, number][] => {
+      const m = new Map(entries);
+      return names.map((n) => [n, m.get(n) ?? 0]);
+    };
+
     if (!selectedState) {
       return {
         units: totalUnits,
         orders: totalOrders,
         states: stateMetrics.size,
-        families: familyBreakdown,
-        segments: segmentBreakdown,
+        families: pad(familyBreakdown, FAMILY_NAMES),
+        segments: pad(segmentBreakdown, SEGMENT_NAMES),
         scope: "All India" as const,
       };
     }
@@ -174,8 +186,8 @@ export default function App() {
       units,
       orders,
       states: 1,
-      families: Array.from(byFamily.entries()).sort((a, b) => b[1] - a[1]) as [string, number][],
-      segments: Array.from(bySegment.entries()).sort((a, b) => b[1] - a[1]) as [string, number][],
+      families: pad(Array.from(byFamily.entries()), FAMILY_NAMES),
+      segments: pad(Array.from(bySegment.entries()), SEGMENT_NAMES),
       scope: selectedState.name,
     };
   }, [selectedState, filteredSummary, totalUnits, totalOrders, stateMetrics, familyBreakdown, segmentBreakdown]);
@@ -359,16 +371,16 @@ export default function App() {
                 </div>
               </div>
               <div className="space-y-2">
-                {kpi.families.length > 0 ? kpi.families.map(([name, val]) => (
+                {kpi.families.map(([name, val]) => (
                   <div key={name} className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-700">{name}</span>
-                    <span className="text-slate-500 tabular-nums">
+                    <span className={val === 0 ? "font-medium text-slate-300" : "font-medium text-slate-700"}>
+                      {name}
+                    </span>
+                    <span className={val === 0 ? "text-slate-300 tabular-nums" : "text-slate-500 tabular-nums"}>
                       {val.toLocaleString()}
                     </span>
                   </div>
-                )) : (
-                  <p className="text-sm text-slate-400">No data for filters</p>
-                )}
+                ))}
               </div>
             </div>
 
@@ -383,16 +395,16 @@ export default function App() {
                 </div>
               </div>
               <div className="space-y-2">
-                {kpi.segments.length > 0 ? kpi.segments.map(([name, val]) => (
+                {kpi.segments.map(([name, val]) => (
                   <div key={name} className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-slate-700">{name}</span>
-                    <span className="text-slate-500 tabular-nums">
+                    <span className={val === 0 ? "font-medium text-slate-300" : "font-medium text-slate-700"}>
+                      {name}
+                    </span>
+                    <span className={val === 0 ? "text-slate-300 tabular-nums" : "text-slate-500 tabular-nums"}>
                       {val.toLocaleString()}
                     </span>
                   </div>
-                )) : (
-                  <p className="text-sm text-slate-400">No data for filters</p>
-                )}
+                ))}
               </div>
             </div>
           </div>
