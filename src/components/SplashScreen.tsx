@@ -7,7 +7,7 @@ interface SplashScreenProps {
 export function SplashScreen({ fading }: SplashScreenProps) {
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 transition-opacity duration-700 ease-out ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-linear-to-br from-slate-900 via-slate-800 to-slate-900 transition-opacity duration-700 ease-out ${
         fading ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
@@ -37,7 +37,7 @@ export function SplashScreen({ fading }: SplashScreenProps) {
 
       {/* Loading bar */}
       <div className="mt-12 w-56 h-0.5 bg-slate-700/60 rounded-full overflow-hidden">
-        <div className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-400 to-emerald-500 animate-loading-bar" />
+        <div className="h-full rounded-full bg-linear-to-r from-amber-500 via-orange-400 to-emerald-500 animate-loading-bar" />
       </div>
 
       <p className="text-[11px] text-slate-500 mt-4 tracking-widest uppercase animate-fade-up-d2">

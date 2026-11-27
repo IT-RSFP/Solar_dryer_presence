@@ -145,6 +145,41 @@ export default function App() {
     ? stateMetrics.get(selectedState.code)
     : undefined;
 
+  // KPI values scoped to selected state (falls back to national totals)
+  const kpi = useMemo(() => {
+    if (!selectedState) {
+      return {
+        units: totalUnits,
+        orders: totalOrders,
+        states: stateMetrics.size,
+        families: familyBreakdown,
+        segments: segmentBreakdown,
+        scope: "All India" as const,
+      };
+    }
+    const stateRows = filteredSummary.filter(
+      (r) => r.state_code === selectedState.code
+    );
+    let units = 0;
+    let orders = 0;
+    const byFamily = new Map<string, number>();
+    const bySegment = new Map<string, number>();
+    for (const r of stateRows) {
+      units += r.total_units;
+      orders += r.order_count;
+      byFamily.set(r.dryer_family, (byFamily.get(r.dryer_family) ?? 0) + r.total_units);
+      bySegment.set(r.customer_segment, (bySegment.get(r.customer_segment) ?? 0) + r.total_units);
+    }
+    return {
+      units,
+      orders,
+      states: 1,
+      families: Array.from(byFamily.entries()).sort((a, b) => b[1] - a[1]) as [string, number][],
+      segments: Array.from(bySegment.entries()).sort((a, b) => b[1] - a[1]) as [string, number][],
+      scope: selectedState.name,
+    };
+  }, [selectedState, filteredSummary, totalUnits, totalOrders, stateMetrics, familyBreakdown, segmentBreakdown]);
+
   const hasActiveFilters =
     filters.fiscalYear !== "ALL" ||
     filters.dryerFamily !== "ALL" ||
@@ -256,40 +291,61 @@ export default function App() {
         )}
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {/* ── KPI scope badge ── */}
+          {selectedState && (
+            <div className="flex items-center gap-2 text-xs animate-dash-enter">
+              <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 font-semibold px-3 py-1 rounded-full border border-amber-200">
+                <MapPin className="w-3 h-3" />
+                Showing metrics for {selectedState.name}
+              </span>
+              <button
+                onClick={() => {
+                  setSelectedState(null);
+                  fetchStateDistricts(null);
+                }}
+                className="text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* ── KPI Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-dash-enter">
             {/* Total Dryers */}
             <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-amber-500 group">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  Total Dryers Deployed
+                  Dryers Deployed
                 </span>
                 <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center group-hover:bg-amber-100 transition-colors">
                   <Sun className="w-[18px] h-[18px] text-amber-600" />
                 </div>
               </div>
               <div className="text-3xl font-bold text-slate-900 mt-2 tabular-nums">
-                {totalUnits.toLocaleString()}
+                {kpi.units.toLocaleString()}
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Across <span className="text-slate-600 font-medium">{totalOrders.toLocaleString()}</span> verified orders
+                Across <span className="text-slate-600 font-medium">{kpi.orders.toLocaleString()}</span> verified orders
               </p>
             </div>
 
-            {/* States Covered */}
+            {/* States / Districts Covered */}
             <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-orange-500 group">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  States &amp; UTs Covered
+                  {selectedState ? "Districts Active" : "States & UTs Covered"}
                 </span>
                 <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center group-hover:bg-orange-100 transition-colors">
                   <MapPin className="w-[18px] h-[18px] text-orange-600" />
                 </div>
               </div>
               <div className="text-3xl font-bold text-slate-900 mt-2 tabular-nums">
-                {stateMetrics.size}
+                {selectedState ? districtTotals.length : stateMetrics.size}
               </div>
-              <p className="text-xs text-slate-400 mt-1">Active geographic footprint</p>
+              <p className="text-xs text-slate-400 mt-1">
+                {selectedState ? `In ${selectedState.name}` : "Active geographic footprint"}
+              </p>
             </div>
 
             {/* By Family */}
@@ -303,14 +359,16 @@ export default function App() {
                 </div>
               </div>
               <div className="space-y-2">
-                {familyBreakdown.map(([name, val]) => (
+                {kpi.families.length > 0 ? kpi.families.map(([name, val]) => (
                   <div key={name} className="flex items-center justify-between text-sm">
                     <span className="font-medium text-slate-700">{name}</span>
                     <span className="text-slate-500 tabular-nums">
                       {val.toLocaleString()}
                     </span>
                   </div>
-                ))}
+                )) : (
+                  <p className="text-sm text-slate-400">No data for filters</p>
+                )}
               </div>
             </div>
 
@@ -325,14 +383,16 @@ export default function App() {
                 </div>
               </div>
               <div className="space-y-2">
-                {segmentBreakdown.map(([name, val]) => (
+                {kpi.segments.length > 0 ? kpi.segments.map(([name, val]) => (
                   <div key={name} className="flex items-center justify-between text-sm">
                     <span className="font-medium text-slate-700">{name}</span>
                     <span className="text-slate-500 tabular-nums">
                       {val.toLocaleString()}
                     </span>
                   </div>
-                ))}
+                )) : (
+                  <p className="text-sm text-slate-400">No data for filters</p>
+                )}
               </div>
             </div>
           </div>

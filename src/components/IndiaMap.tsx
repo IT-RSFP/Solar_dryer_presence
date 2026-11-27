@@ -113,8 +113,8 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
                   key={geo.rsmKey}
                   geography={geo}
                   fill={fillColor}
-                  stroke={isSelected ? "#92400e" : "#cbd5e1"}
-                  strokeWidth={isSelected ? 2 : 0.5}
+                  stroke={isSelected ? "#92400e" : "#94a3b8"}
+                  strokeWidth={isSelected ? 2 : 0.8}
                   style={{
                     default: { outline: "none", cursor: isoCode ? "pointer" : "default" },
                     hover: {
