@@ -1,12 +1,15 @@
-import { useMemo, useState } from "react";
-import { Sun, MapPin, Layers, Users, X, Filter } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Sun, MapPin, Layers, Users, X, SlidersHorizontal, ChevronRight } from "lucide-react";
 import { usePresenceData } from "./hooks/usePresenceData";
 import { IndiaMap } from "./components/IndiaMap";
+import { SplashScreen } from "./components/SplashScreen";
 import type { FilterState } from "./types/presence";
 
 const FISCAL_YEARS = ["ALL", "2022-23", "2023-24", "2024-25", "2025-26"];
 const FAMILIES = ["ALL", "Sahaj", "Samagra", "Agraj"];
 const SEGMENTS = ["ALL", "Farmers", "FPOs", "Others"];
+
+const MIN_SPLASH_MS = 2800;
 
 export default function App() {
   const {
@@ -29,7 +32,26 @@ export default function App() {
     name: string;
   } | null>(null);
 
-  // Filter summary rows in memory (0 ms latency)
+  // ── Splash screen lifecycle ──
+  const [minTimePassed, setMinTimePassed] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setMinTimePassed(true), MIN_SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const readyToReveal = !loadingSummary && minTimePassed;
+
+  useEffect(() => {
+    if (readyToReveal) {
+      const timer = setTimeout(() => setSplashDone(true), 750);
+      return () => clearTimeout(timer);
+    }
+  }, [readyToReveal]);
+
+  // ── Derived data (unchanged logic) ──
+
   const filteredSummary = useMemo(() => {
     return summaryRows.filter((row) => {
       if (filters.fiscalYear !== "ALL" && row.fiscal_year !== filters.fiscalYear)
@@ -45,7 +67,6 @@ export default function App() {
     });
   }, [summaryRows, filters]);
 
-  // Aggregate national KPIs & per-state map totals
   const { totalUnits, totalOrders, stateMetrics, familyBreakdown, segmentBreakdown } =
     useMemo(() => {
       let units = 0;
@@ -87,7 +108,6 @@ export default function App() {
       };
     }, [filteredSummary]);
 
-  // Aggregate LRU-cached district rows for the selected state under active filters
   const districtTotals = useMemo(() => {
     if (!selectedState) return [];
     const map = new Map<string, { district: string; units: number; orders: number }>();
@@ -121,50 +141,61 @@ export default function App() {
     fetchStateDistricts(code);
   };
 
-  if (loadingSummary) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600">
-        Loading Solar Dryer Presence Data...
-      </div>
-    );
-  }
-
-  if (summaryError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-red-50 text-red-700 p-6">
-        Failed to load presence data: {summaryError}
-      </div>
-    );
-  }
-
   const selectedMetric = selectedState
     ? stateMetrics.get(selectedState.code)
     : undefined;
 
-  return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      {/* Header */}
-      <header className="bg-white border-b border-slate-200 px-6 py-4">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Sun className="w-6 h-6 text-emerald-600" />
-              Solar Dryer National Presence (FY 2022–26)
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Aggregated deployment footprint across India • Click any state for district breakdown
-            </p>
-          </div>
+  const hasActiveFilters =
+    filters.fiscalYear !== "ALL" ||
+    filters.dryerFamily !== "ALL" ||
+    filters.customerSegment !== "ALL";
 
-          {/* Filter Controls */}
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Filter className="w-4 h-4 text-slate-400 mr-1" />
+  // ── Render ──
+
+  return (
+    <>
+      {/* Splash screen */}
+      {!splashDone && <SplashScreen fading={readyToReveal} />}
+
+      {/* Dashboard */}
+      <div
+        className={`min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900 transition-opacity duration-500 ${
+          readyToReveal ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {/* ── Header ── */}
+        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25">
+              <Sun className="w-6 h-6 text-white" strokeWidth={1.8} />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">
+                RSFP
+                <span className="text-slate-600 font-light mx-2">|</span>
+                <span className="font-semibold text-amber-400">Solar Dryer Presence</span>
+              </h1>
+              <p className="text-[11px] sm:text-xs text-slate-400 truncate">
+                National deployment footprint across India &bull; FY 2022&ndash;26
+              </p>
+            </div>
+          </div>
+        </header>
+
+        {/* ── Filter Bar ── */}
+        <div className="bg-white border-b border-slate-200 shadow-sm">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-3 text-sm">
+            <div className="flex items-center gap-1.5 text-slate-400 mr-1">
+              <SlidersHorizontal className="w-4 h-4" />
+              <span className="text-xs font-medium hidden sm:inline">Filters</span>
+            </div>
+
             <select
               value={filters.fiscalYear}
               onChange={(e) =>
                 setFilters((f) => ({ ...f, fiscalYear: e.target.value }))
               }
-              className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition"
             >
               {FISCAL_YEARS.map((fy) => (
                 <option key={fy} value={fy}>
@@ -178,7 +209,7 @@ export default function App() {
               onChange={(e) =>
                 setFilters((f) => ({ ...f, dryerFamily: e.target.value }))
               }
-              className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition"
             >
               {FAMILIES.map((fam) => (
                 <option key={fam} value={fam}>
@@ -192,7 +223,7 @@ export default function App() {
               onChange={(e) =>
                 setFilters((f) => ({ ...f, customerSegment: e.target.value }))
               }
-              className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5"
+              className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/40 focus:border-amber-400 transition"
             >
               {SEGMENTS.map((seg) => (
                 <option key={seg} value={seg}>
@@ -200,175 +231,250 @@ export default function App() {
                 </option>
               ))}
             </select>
-          </div>
-        </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto p-6 space-y-6">
-        {/* Top KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-              <span>TOTAL DRYERS DEPLOYED</span>
-              <Sun className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-bold mt-2">
-              {totalUnits.toLocaleString()}
-            </div>
-            <div className="text-xs text-slate-500 mt-1">
-              Across {totalOrders.toLocaleString()} verified orders
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-              <span>STATES & UTs COVERED</span>
-              <MapPin className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl font-bold mt-2">{stateMetrics.size}</div>
-            <div className="text-xs text-slate-500 mt-1">Active geographic footprint</div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-              <span>BY DRYER FAMILY</span>
-              <Layers className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="mt-2 space-y-1 text-xs">
-              {familyBreakdown.map(([name, val]) => (
-                <div key={name} className="flex justify-between">
-                  <span className="font-medium text-slate-700">{name}</span>
-                  <span className="text-slate-600">{val.toLocaleString()} units</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-              <span>BY CUSTOMER SEGMENT</span>
-              <Users className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="mt-2 space-y-1 text-xs">
-              {segmentBreakdown.map(([name, val]) => (
-                <div key={name} className="flex justify-between">
-                  <span className="font-medium text-slate-700">{name}</span>
-                  <span className="text-slate-600">{val.toLocaleString()} units</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Main Map + State Drill-Down Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-            <IndiaMap
-              stateMetrics={stateMetrics}
-              selectedStateCode={selectedState?.code ?? null}
-              onSelectState={handleSelectState}
-            />
-          </div>
-
-          <div className="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col">
-            {selectedState ? (
-              <>
-                <div className="flex items-start justify-between border-b border-slate-100 pb-3">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
-                      {selectedState.code}
-                    </span>
-                    <h2 className="text-lg font-bold text-slate-900">
-                      {selectedState.name}
-                    </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      {(selectedMetric?.total_units ?? 0).toLocaleString()} dryers •{" "}
-                      {(selectedMetric?.order_count ?? 0).toLocaleString()} orders
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setSelectedState(null);
-                      fetchStateDistricts(null);
-                    }}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-                    title="Clear state selection"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="mt-4 flex-1 overflow-y-auto max-h-105">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                    District / City Distribution
-                  </h3>
-
-                  {loadingDistricts ? (
-                    <div className="text-sm text-slate-500 py-8 text-center">
-                      Loading district breakdown...
-                    </div>
-                  ) : districtTotals.length === 0 ? (
-                    <div className="text-sm text-slate-500 py-8 text-center">
-                      No installations match the active filters in this state.
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-slate-100">
-                      {districtTotals.map((d) => (
-                        <div
-                          key={d.district}
-                          className="py-2.5 flex items-center justify-between text-sm"
-                        >
-                          <span className="font-medium text-slate-800">
-                            {d.district}
-                          </span>
-                          <span className="text-slate-600">
-                            <strong className="text-slate-900">
-                              {d.units.toLocaleString()}
-                            </strong>{" "}
-                            units ({d.orders})
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="flex-1 flex flex-col">
-                <h2 className="text-base font-bold text-slate-900">
-                  Top States by Deployment
-                </h2>
-                <p className="text-xs text-slate-500 mb-3">
-                  Select a state below or click directly on the map
-                </p>
-                <div className="divide-y divide-slate-100 overflow-y-auto max-h-110">
-                  {Array.from(stateMetrics.values())
-                    .sort((a, b) => b.total_units - a.total_units)
-                    .map((st) => (
-                      <button
-                        key={st.state_code}
-                        onClick={() =>
-                          handleSelectState(st.state_code, st.state_name)
-                        }
-                        className="w-full py-2.5 px-2 hover:bg-slate-50 rounded-lg flex items-center justify-between text-sm text-left transition"
-                      >
-                        <span className="font-medium text-slate-800">
-                          {st.state_name}
-                        </span>
-                        <span className="text-slate-600">
-                          <strong className="text-emerald-700">
-                            {st.total_units.toLocaleString()}
-                          </strong>{" "}
-                          units
-                        </span>
-                      </button>
-                    ))}
-                </div>
-              </div>
+            {hasActiveFilters && (
+              <button
+                onClick={() =>
+                  setFilters({ fiscalYear: "ALL", dryerFamily: "ALL", customerSegment: "ALL" })
+                }
+                className="text-xs text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1 ml-1 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+                Clear
+              </button>
             )}
           </div>
         </div>
-      </main>
-    </div>
+
+        {/* ── Error State ── */}
+        {summaryError && (
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
+            <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
+              Failed to load presence data: {summaryError}
+            </div>
+          </div>
+        )}
+
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+          {/* ── KPI Cards ── */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-dash-enter">
+            {/* Total Dryers */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-amber-500 group">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  Total Dryers Deployed
+                </span>
+                <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center group-hover:bg-amber-100 transition-colors">
+                  <Sun className="w-[18px] h-[18px] text-amber-600" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-slate-900 mt-2 tabular-nums">
+                {totalUnits.toLocaleString()}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">
+                Across <span className="text-slate-600 font-medium">{totalOrders.toLocaleString()}</span> verified orders
+              </p>
+            </div>
+
+            {/* States Covered */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-orange-500 group">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  States &amp; UTs Covered
+                </span>
+                <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center group-hover:bg-orange-100 transition-colors">
+                  <MapPin className="w-[18px] h-[18px] text-orange-600" />
+                </div>
+              </div>
+              <div className="text-3xl font-bold text-slate-900 mt-2 tabular-nums">
+                {stateMetrics.size}
+              </div>
+              <p className="text-xs text-slate-400 mt-1">Active geographic footprint</p>
+            </div>
+
+            {/* By Family */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-emerald-500 group">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  By Dryer Family
+                </span>
+                <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                  <Layers className="w-[18px] h-[18px] text-emerald-600" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                {familyBreakdown.map(([name, val]) => (
+                  <div key={name} className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-slate-700">{name}</span>
+                    <span className="text-slate-500 tabular-nums">
+                      {val.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* By Segment */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-teal-500 group">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  By Customer Segment
+                </span>
+                <div className="w-9 h-9 rounded-lg bg-teal-50 flex items-center justify-center group-hover:bg-teal-100 transition-colors">
+                  <Users className="w-[18px] h-[18px] text-teal-600" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                {segmentBreakdown.map(([name, val]) => (
+                  <div key={name} className="flex items-center justify-between text-sm">
+                    <span className="font-medium text-slate-700">{name}</span>
+                    <span className="text-slate-500 tabular-nums">
+                      {val.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ── Map + State Panel ── */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-dash-enter-d1">
+            {/* Map */}
+            <div className="lg:col-span-7 bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-300 overflow-hidden">
+              <IndiaMap
+                stateMetrics={stateMetrics}
+                selectedStateCode={selectedState?.code ?? null}
+                onSelectState={handleSelectState}
+              />
+            </div>
+
+            {/* State Detail Panel */}
+            <div className="lg:col-span-5 bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow duration-300 flex flex-col overflow-hidden">
+              {selectedState ? (
+                <>
+                  {/* Selected state header */}
+                  <div className="px-5 pt-5 pb-4 border-b border-slate-100 bg-gradient-to-r from-amber-50/60 to-transparent">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <span className="inline-block text-[10px] font-bold uppercase tracking-widest text-amber-600 bg-amber-100 px-2 py-0.5 rounded-md">
+                          {selectedState.code}
+                        </span>
+                        <h2 className="text-xl font-bold text-slate-900 mt-1.5">
+                          {selectedState.name}
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-0.5">
+                          <span className="font-semibold text-slate-700">
+                            {(selectedMetric?.total_units ?? 0).toLocaleString()}
+                          </span>{" "}
+                          dryers &bull;{" "}
+                          <span className="font-semibold text-slate-700">
+                            {(selectedMetric?.order_count ?? 0).toLocaleString()}
+                          </span>{" "}
+                          orders
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSelectedState(null);
+                          fetchStateDistricts(null);
+                        }}
+                        className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                        title="Clear state selection"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* District list */}
+                  <div className="flex-1 overflow-y-auto px-5 py-4 max-h-[420px]">
+                    <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-3">
+                      District / City Distribution
+                    </h3>
+
+                    {loadingDistricts ? (
+                      <div className="py-12 flex flex-col items-center text-slate-400">
+                        <div className="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                        <p className="text-sm mt-3">Loading districts...</p>
+                      </div>
+                    ) : districtTotals.length === 0 ? (
+                      <div className="text-sm text-slate-400 py-12 text-center">
+                        No installations match the active filters.
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        {districtTotals.map((d) => (
+                          <div
+                            key={d.district}
+                            className="py-2.5 px-3 flex items-center justify-between text-sm rounded-lg hover:bg-slate-50 transition-colors"
+                          >
+                            <span className="font-medium text-slate-700">
+                              {d.district}
+                            </span>
+                            <span className="text-slate-500 tabular-nums">
+                              <strong className="text-slate-800">
+                                {d.units.toLocaleString()}
+                              </strong>{" "}
+                              <span className="text-slate-400">({d.orders})</span>
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col">
+                  <div className="px-5 pt-5 pb-3">
+                    <h2 className="text-base font-bold text-slate-900">
+                      Top States by Deployment
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Select a state below or click on the map
+                    </p>
+                  </div>
+                  <div className="flex-1 overflow-y-auto px-3 pb-3 max-h-[460px]">
+                    {Array.from(stateMetrics.values())
+                      .sort((a, b) => b.total_units - a.total_units)
+                      .map((st, i) => (
+                        <button
+                          key={st.state_code}
+                          onClick={() =>
+                            handleSelectState(st.state_code, st.state_name)
+                          }
+                          className="w-full py-3 px-3 hover:bg-amber-50/60 rounded-xl flex items-center justify-between text-sm text-left transition-colors group"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-6 h-6 rounded-full bg-slate-100 group-hover:bg-amber-100 text-[10px] font-bold text-slate-500 group-hover:text-amber-700 flex items-center justify-center shrink-0 transition-colors">
+                              {i + 1}
+                            </span>
+                            <span className="font-medium text-slate-700 truncate">
+                              {st.state_name}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-amber-700 font-bold tabular-nums">
+                              {st.total_units.toLocaleString()}
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-300 group-hover:text-amber-500 transition-colors" />
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+
+        {/* ── Footer ── */}
+        <footer className="border-t border-slate-200/60 bg-white/50 backdrop-blur-sm mt-4">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-400">
+            <span>&copy; {new Date().getFullYear()} Raheja Solar Food Processing Pvt. Ltd.</span>
+            <span className="text-slate-300">Solar Dryer National Presence Dashboard</span>
+          </div>
+        </footer>
+      </div>
+    </>
   );
 }

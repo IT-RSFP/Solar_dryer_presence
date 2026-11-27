@@ -15,7 +15,6 @@ interface IndiaMapProps {
   onSelectState: (stateCode: string, stateName: string) => void;
 }
 
-// Normalizes TopoJSON state names to canonical ISO codes in Supabase
 const NAME_TO_ISO: Record<string, string> = {
   "andhra pradesh": "IN-AP",
   "arunachal pradesh": "IN-AR",
@@ -63,7 +62,7 @@ const NAME_TO_ISO: Record<string, string> = {
   pondicherry: "IN-PY",
 };
 
-const COLOR_RANGE = ["#d1fae5", "#6ee7b7", "#34d399", "#10b981", "#047857"];
+const COLOR_RANGE = ["#fef3c7", "#fcd34d", "#f59e0b", "#d97706", "#92400e"];
 
 export const IndiaMap: React.FC<IndiaMapProps> = ({
   stateMetrics,
@@ -87,7 +86,7 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   }, [stateMetrics]);
 
   return (
-    <div className="relative w-full h-135 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center">
+    <div className="relative w-full h-135 bg-gradient-to-b from-slate-50 to-white overflow-hidden flex items-center justify-center">
       <ComposableMap
         projection="geoMercator"
         projectionConfig={{ scale: 950, center: [82.8, 22.5] }}
@@ -107,20 +106,19 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
               const orders = metric?.order_count ?? 0;
               const isSelected = isoCode !== "" && isoCode === selectedStateCode;
 
-              const fillColor =
-                units > 0 ? colorScale(units) : "#e2e8f0";
+              const fillColor = units > 0 ? colorScale(units) : "#f1f5f9";
 
               return (
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
                   fill={fillColor}
-                  stroke={isSelected ? "#0f172a" : "#ffffff"}
-                  strokeWidth={isSelected ? 1.8 : 0.7}
+                  stroke={isSelected ? "#92400e" : "#cbd5e1"}
+                  strokeWidth={isSelected ? 2 : 0.5}
                   style={{
                     default: { outline: "none", cursor: isoCode ? "pointer" : "default" },
                     hover: {
-                      fill: units > 0 ? "#059669" : "#cbd5e1",
+                      fill: units > 0 ? "#b45309" : "#e2e8f0",
                       outline: "none",
                       cursor: isoCode ? "pointer" : "default",
                     },
@@ -157,31 +155,35 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
       </ComposableMap>
 
       {/* Legend */}
-      <div className="absolute bottom-4 left-4 bg-white/95 backdrop-blur px-3 py-2 rounded-lg border border-slate-200 shadow-sm text-xs text-slate-600">
-        <div className="font-medium text-slate-800 mb-1">Solar Dryers Installed</div>
-        <div className="flex items-center gap-1.5">
-          <span>0</span>
-          <span className="w-4 h-3 rounded-xs bg-slate-200 inline-block" />
+      <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500">
+        <div className="font-semibold text-slate-700 mb-1.5">Dryers Installed</div>
+        <div className="flex items-center gap-1">
+          <span className="text-[10px]">0</span>
+          <span className="w-5 h-3 rounded-sm bg-slate-100 inline-block" />
           {COLOR_RANGE.map((c) => (
             <span
               key={c}
               style={{ backgroundColor: c }}
-              className="w-4 h-3 rounded-xs inline-block"
+              className="w-5 h-3 rounded-sm inline-block"
             />
           ))}
-          <span>High</span>
+          <span className="text-[10px]">High</span>
         </div>
       </div>
 
-      {/* Floating Tooltip */}
+      {/* Tooltip */}
       {tooltip && (
         <div
           style={{ left: tooltip.x + 14, top: tooltip.y + 14 }}
-          className="fixed z-50 pointer-events-none bg-slate-900 text-white px-3 py-2 rounded-lg shadow-lg text-xs"
+          className="fixed z-50 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-4 py-3 rounded-xl shadow-xl text-xs"
         >
-          <div className="font-semibold text-sm">{tooltip.name}</div>
-          <div className="text-emerald-300 mt-0.5">
-            {tooltip.units.toLocaleString()} Dryers ({tooltip.orders} Orders)
+          <div className="font-bold text-sm">{tooltip.name}</div>
+          <div className="flex items-baseline gap-3 mt-1 text-amber-300">
+            <span>
+              <strong className="text-base">{tooltip.units.toLocaleString()}</strong>{" "}
+              dryers
+            </span>
+            <span className="text-slate-400">{tooltip.orders} orders</span>
           </div>
         </div>
       )}
