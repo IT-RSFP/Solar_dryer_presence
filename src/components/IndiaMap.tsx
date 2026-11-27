@@ -95,7 +95,20 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
       >
         <Geographies geography="/india-states.topo.json">
           {({ geographies }) =>
-            geographies.map((geo) => {
+            // Selected state renders last so its stroke isn't overdrawn by neighbours
+            [...geographies]
+              .sort((a, b) => {
+                const iso = (g: (typeof geographies)[number]) => {
+                  const p = g.properties || {};
+                  const n = String(p.ST_NM || p.st_nm || p.NAME_1 || p.name || "").trim();
+                  return p.state_code || NAME_TO_ISO[n.toLowerCase()] || "";
+                };
+                return (
+                  Number(iso(a) === selectedStateCode) -
+                  Number(iso(b) === selectedStateCode)
+                );
+              })
+              .map((geo) => {
               const props = geo.properties || {};
               const rawName = String(
                 props.ST_NM || props.st_nm || props.NAME_1 || props.name || ""
@@ -114,8 +127,8 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
                   key={geo.rsmKey}
                   geography={geo}
                   fill={fillColor}
-                  stroke={isSelected ? "#92400e" : "#94a3b8"}
-                  strokeWidth={isSelected ? 2 : 0.8}
+                  stroke={isSelected ? "#111111" : "#64748b"}
+                  strokeWidth={isSelected ? 1.3 : 1.3}
                   style={{
                     default: { outline: "none", cursor: isoCode ? "pointer" : "default" },
                     hover: {
