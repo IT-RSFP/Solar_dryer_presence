@@ -16,12 +16,18 @@ interface StateSpotlightProps {
   onClose: () => void;
 }
 
-/** Card drawing surface. The card itself is sized with CSS; this is the viewBox. */
-const CARD_W = 380;
-const CARD_H = 330;
-const PAD = 26;
+/**
+ * Card drawing surface. The card itself is sized with CSS; this is the viewBox.
+ *
+ * Sized so the rendered card (header + this box at the card's width + footer)
+ * still clears the 540px map panel: at the 540px card width the SVG renders
+ * ~353px tall, leaving room for the ~99px header and ~37px footer.
+ */
+const CARD_W = 520;
+const CARD_H = 340;
+const PAD = 14;
 /** Room under the outline for the "n not mapped" note. */
-const BOTTOM_GUTTER = 18;
+const BOTTOM_GUTTER = 8;
 
 interface PlottedDistrict extends DistrictAggregate {
   x: number;
@@ -78,7 +84,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
       }
 
       // Area-proportional: radius scales with the square root of the count.
-      const r = 3.5 + Math.sqrt(district.units / maxUnits) * 9;
+      const r = 4 + Math.sqrt(district.units / maxUnits) * 10;
       placed.push({ ...district, x: point[0], y: point[1], r });
     }
 
@@ -94,7 +100,24 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
-      <div className="animate-spotlight-in pointer-events-auto w-full max-w-[420px] bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden">
+      {/* Shading behind the card — darker at the edges, clear at the centre */}
+      <div
+        className="animate-spotlight-scrim absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse at center, rgba(15,23,42,0) 35%, rgba(15,23,42,0.10) 70%, rgba(15,23,42,0.20) 100%)",
+        }}
+      />
+
+      <div className="animate-spotlight-in relative pointer-events-auto w-full max-w-[540px] bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden">
+        {/* One light sweep as the card settles */}
+        <div
+          className="animate-spotlight-sheen absolute inset-y-0 -left-1/3 w-1/3 z-10 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.85) 50%, rgba(255,255,255,0) 100%)",
+          }}
+        />
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3 bg-gradient-to-r from-amber-50 to-transparent border-b border-slate-100">
           <div className="min-w-0">
@@ -132,61 +155,86 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
             role="img"
             aria-label={`${stateName} district deployment map`}
           >
+            <defs>
+              <linearGradient id="spotlight-fill" x1="0" y1="0" x2="0.6" y2="1">
+                <stop offset="0%" stopColor="#fffdf5" />
+                <stop offset="55%" stopColor="#fef3c7" />
+                <stop offset="100%" stopColor="#fde8a8" />
+              </linearGradient>
+            </defs>
+
             <path
               d={outlinePath}
-              fill="#fffbeb"
+              fill="url(#spotlight-fill)"
               stroke="#b45309"
-              strokeWidth={1.4}
+              strokeWidth={1.2}
               strokeLinejoin="round"
             />
 
-            {plotted.map((d) => {
+            {plotted.map((d, i) => {
               const isHovered = hovered?.district === d.district;
               return (
-                <g key={d.district}>
-                  <circle
-                    cx={d.x}
-                    cy={d.y}
-                    r={d.r}
-                    fill={isHovered ? "#b45309" : "#f59e0b"}
-                    fillOpacity={0.75}
-                    stroke="#ffffff"
-                    strokeWidth={1.2}
-                    style={{ cursor: "pointer", transition: "fill 120ms" }}
-                    onMouseEnter={() => setHovered(d)}
-                    onMouseLeave={() => setHovered(null)}
-                  />
-                </g>
+                <circle
+                  key={d.district}
+                  className="animate-spotlight-dot"
+                  // Biggest dots land first, so the eye follows the volume.
+                  style={{
+                    cursor: "pointer",
+                    transition: "fill 120ms",
+                    animationDelay: `${0.2 + Math.min(i, 24) * 0.022}s`,
+                  }}
+                  cx={d.x}
+                  cy={d.y}
+                  r={d.r}
+                  fill={isHovered ? "#b45309" : "#f59e0b"}
+                  fillOpacity={0.78}
+                  stroke="#ffffff"
+                  strokeWidth={1.2}
+                  onMouseEnter={() => setHovered(d)}
+                  onMouseLeave={() => setHovered(null)}
+                />
               );
             })}
 
             {/* Label of the hovered dot, drawn last so nothing covers it */}
-            {hovered && (
-              <g pointerEvents="none">
-                <rect
-                  x={Math.min(
-                    Math.max(hovered.x - 58, 4),
-                    CARD_W - 120
-                  )}
-                  y={hovered.y - hovered.r - 26}
-                  width={116}
-                  height={21}
-                  rx={6}
-                  fill="#0f172a"
-                  fillOpacity={0.93}
-                />
-                <text
-                  x={Math.min(Math.max(hovered.x - 58, 4), CARD_W - 120) + 58}
-                  y={hovered.y - hovered.r - 15.5}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  style={{ fontFamily: "inherit", fontSize: 9.5, fill: "#ffffff" }}
-                >
-                  <tspan fontWeight={700}>{hovered.district}</tspan>
-                  <tspan fill="#fcd34d"> · {hovered.units.toLocaleString("en-IN")}</tspan>
-                </text>
-              </g>
-            )}
+            {hovered &&
+              (() => {
+                const w = 132;
+                const h = 23;
+                // Keep the label inside the viewBox at either edge.
+                const x = Math.min(Math.max(hovered.x - w / 2, 4), CARD_W - w - 4);
+                // Flip below the dot when there is no room above.
+                const above = hovered.y - hovered.r - h - 5 >= 2;
+                const y = above
+                  ? hovered.y - hovered.r - h - 5
+                  : hovered.y + hovered.r + 5;
+                return (
+                  <g pointerEvents="none">
+                    <rect
+                      x={x}
+                      y={y}
+                      width={w}
+                      height={h}
+                      rx={6}
+                      fill="#0f172a"
+                      fillOpacity={0.93}
+                    />
+                    <text
+                      x={x + w / 2}
+                      y={y + h / 2}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      style={{ fontFamily: "inherit", fontSize: 10.5, fill: "#ffffff" }}
+                    >
+                      <tspan fontWeight={700}>{hovered.district}</tspan>
+                      <tspan fill="#fcd34d">
+                        {" "}
+                        · {hovered.units.toLocaleString("en-IN")}
+                      </tspan>
+                    </text>
+                  </g>
+                );
+              })()}
           </svg>
 
           {loading && (
