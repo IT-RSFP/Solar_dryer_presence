@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
 import { geoCentroid } from "d3-geo";
+import { useIndiaFeatures } from "../hooks/useIndiaFeatures";
+import { StateSpotlight } from "./StateSpotlight";
+import type { DistrictAggregate } from "../lib/districtNames";
 
 /** One projected feature as handed to us by `<Geographies>`. */
 type GeoFeature = Parameters<
@@ -19,6 +22,10 @@ interface IndiaMapProps {
   stateMetrics: Map<string, StateMetric>;
   selectedStateCode: string | null;
   onSelectState: (stateCode: string, stateName: string) => void;
+  /** District breakdown for the selected state, already de-duplicated. */
+  districts?: DistrictAggregate[];
+  loadingDistricts?: boolean;
+  onClearState?: () => void;
 }
 
 const NAME_TO_ISO: Record<string, string> = {
@@ -137,6 +144,9 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   stateMetrics,
   selectedStateCode,
   onSelectState,
+  districts = [],
+  loadingDistricts = false,
+  onClearState,
 }) => {
   const [tooltip, setTooltip] = useState<{
     name: string;
@@ -147,12 +157,27 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   } | null>(null);
   const [hoveredIso, setHoveredIso] = useState<string | null>(null);
 
+  const allFeatures = useIndiaFeatures();
+  const spotlit = useMemo(() => {
+    if (!selectedStateCode) return null;
+    return (
+      allFeatures.find((f) => isoOf(f as GeoFeature) === selectedStateCode) ?? null
+    );
+  }, [allFeatures, selectedStateCode]);
+
+  const selectedMetric = selectedStateCode
+    ? stateMetrics.get(selectedStateCode)
+    : undefined;
+  const isSpotlightOpen = Boolean(spotlit && onClearState);
+
   return (
     <div className="relative w-full h-135 bg-gradient-to-b from-slate-50 to-white overflow-hidden flex items-center justify-center">
       <ComposableMap
         projection="geoMercator"
         projectionConfig={{ scale: 950, center: [82.8, 22.5] }}
-        className="w-full h-full"
+        className={`w-full h-full transition-all duration-300 ${
+          isSpotlightOpen ? "opacity-35 blur-[1.5px] scale-[0.97]" : ""
+        }`}
       >
         <Geographies geography="/india-states.topo.json">
           {({ geographies }) => (
@@ -295,8 +320,26 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
         </Geographies>
       </ComposableMap>
 
+      {/* Selected state lifted out of the map */}
+      {spotlit && onClearState && (
+        <StateSpotlight
+          feature={spotlit}
+          stateCode={selectedStateCode ?? ""}
+          stateName={selectedMetric?.state_name ?? ""}
+          units={selectedMetric?.total_units ?? 0}
+          orders={selectedMetric?.order_count ?? 0}
+          districts={districts}
+          loading={loadingDistricts}
+          onClose={onClearState}
+        />
+      )}
+
       {/* Legend */}
-      <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500">
+      <div
+        className={`absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-300 ${
+          isSpotlightOpen ? "opacity-0" : "opacity-100"
+        }`}
+      >
         <div className="font-semibold text-slate-700 mb-1.5">Dryers Installed</div>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">

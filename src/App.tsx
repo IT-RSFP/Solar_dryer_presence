@@ -3,6 +3,7 @@ import { Sun, MapPin, Layers, Users, X, SlidersHorizontal, ChevronRight } from "
 import { usePresenceData } from "./hooks/usePresenceData";
 import { IndiaMap } from "./components/IndiaMap";
 import { SplashScreen } from "./components/SplashScreen";
+import { aggregateDistricts } from "./lib/districtNames";
 import type { FilterState } from "./types/presence";
 
 const FAMILY_NAMES = ["Sahaj", "Samagra", "Agraj"];
@@ -113,31 +114,28 @@ export default function App() {
 
   const districtTotals = useMemo(() => {
     if (!selectedState) return [];
-    const map = new Map<string, { district: string; units: number; orders: number }>();
 
-    for (const d of activeDistricts) {
+    const matching = activeDistricts.filter((d) => {
       if (filters.fiscalYear !== "ALL" && d.fiscal_year !== filters.fiscalYear)
-        continue;
+        return false;
       if (filters.dryerFamily !== "ALL" && d.dryer_family !== filters.dryerFamily)
-        continue;
+        return false;
       if (
         filters.customerSegment !== "ALL" &&
         d.customer_segment !== filters.customerSegment
       )
-        continue;
+        return false;
+      return true;
+    });
 
-      const cur = map.get(d.district_or_city) ?? {
-        district: d.district_or_city,
-        units: 0,
-        orders: 0,
-      };
-      cur.units += d.total_units;
-      cur.orders += d.order_count;
-      map.set(d.district_or_city, cur);
-    }
-
-    return Array.from(map.values()).sort((a, b) => b.units - a.units);
+    // Folds spelling variants together, so "East Godavari" is one row, not four.
+    return aggregateDistricts(matching, selectedState.name);
   }, [activeDistricts, selectedState, filters]);
+
+  const clearSelectedState = () => {
+    setSelectedState(null);
+    fetchStateDistricts(null);
+  };
 
   const handleSelectState = (code: string, name: string) => {
     setSelectedState({ code, name });
@@ -417,6 +415,9 @@ export default function App() {
                 stateMetrics={stateMetrics}
                 selectedStateCode={selectedState?.code ?? null}
                 onSelectState={handleSelectState}
+                districts={districtTotals}
+                loadingDistricts={loadingDistricts}
+                onClearState={clearSelectedState}
               />
             </div>
 
@@ -446,10 +447,7 @@ export default function App() {
                         </p>
                       </div>
                       <button
-                        onClick={() => {
-                          setSelectedState(null);
-                          fetchStateDistricts(null);
-                        }}
+                        onClick={clearSelectedState}
                         className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
                         title="Clear state selection"
                       >
@@ -480,8 +478,24 @@ export default function App() {
                             key={d.district}
                             className="py-2.5 px-3 flex items-center justify-between text-sm rounded-lg hover:bg-slate-50 transition-colors"
                           >
-                            <span className="font-medium text-slate-700">
+                            <span
+                              className={
+                                d.unspecified
+                                  ? "italic text-slate-400"
+                                  : "font-medium text-slate-700"
+                              }
+                              title={
+                                d.variants.length > 1
+                                  ? `Merged spellings: ${d.variants.join(", ")}`
+                                  : undefined
+                              }
+                            >
                               {d.district}
+                              {d.variants.length > 1 && (
+                                <span className="ml-1.5 text-[10px] font-normal text-amber-600">
+                                  +{d.variants.length - 1}
+                                </span>
+                              )}
                             </span>
                             <span className="text-slate-500 tabular-nums">
                               <strong className="text-slate-800">
