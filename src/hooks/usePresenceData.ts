@@ -1,20 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { DistrictRow, SummaryRow } from "../types/presence";
 
-const MAX_CACHED_STATES = 10;
+/**
+ * PostgREST caps a response at 1000 rows, so district rows are paged in.
+ *
+ * v_district_presence is ~600 rows (~70 KB) today, which is one page. If the
+ * view ever grows past a few thousand rows, serve the national dot layer from
+ * a pre-aggregated view instead of raising the page count here.
+ */
+const DISTRICT_PAGE_SIZE = 1000;
 
 export function usePresenceData() {
   const [summaryRows, setSummaryRows] = useState<SummaryRow[]>([]);
   const [loadingSummary, setLoadingSummary] = useState<boolean>(true);
   const [summaryError, setSummaryError] = useState<string | null>(null);
 
-  const [activeDistricts, setActiveDistricts] = useState<DistrictRow[]>([]);
-  const [loadingDistricts, setLoadingDistricts] = useState<boolean>(false);
-
-  // Bounded LRU cache (max 10 states, ~30 KB ceiling)
-  const districtCacheRef = useRef<Map<string, DistrictRow[]>>(new Map());
-  const inFlightRef = useRef<Set<string>>(new Set());
+  const [districtRows, setDistrictRows] = useState<DistrictRow[]>([]);
+  const [loadingDistricts, setLoadingDistricts] = useState<boolean>(true);
+  const [districtError, setDistrictError] = useState<string | null>(null);
 
   // 1. Fetch v_presence_summary once on mount (278 rows, < 20 KB)
   useEffect(() => {
@@ -42,54 +46,59 @@ export function usePresenceData() {
     };
   }, []);
 
-  // 2. On-demand district fetch with 10-state LRU eviction
-  const fetchStateDistricts = useCallback(async (stateCode: string | null) => {
-    if (!stateCode) {
-      setActiveDistricts([]);
-      return;
-    }
+  /*
+   * 2. Fetch every district row once, for the whole country.
+   *
+   * This used to be an on-demand per-state query behind an LRU cache. The map
+   * now plots a dot for every district nationally, so the full set is needed
+   * up front regardless — one request beats one per state, and it guarantees
+   * the dots, the spotlight card and the side panel all read the same numbers.
+   */
+  useEffect(() => {
+    let isMounted = true;
 
-    const cache = districtCacheRef.current;
+    async function loadDistricts() {
+      setLoadingDistricts(true);
+      const all: DistrictRow[] = [];
 
-    // Cache hit -> refresh LRU position
-    if (cache.has(stateCode)) {
-      const cached = cache.get(stateCode)!;
-      cache.delete(stateCode);
-      cache.set(stateCode, cached);
-      setActiveDistricts(cached);
-      return;
-    }
+      for (let from = 0; ; from += DISTRICT_PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from("v_district_presence")
+          .select("*")
+          // Paging without a deterministic order can repeat or skip rows
+          // between pages, so sort on a key that is unique per row group.
+          .order("state_code", { ascending: true })
+          .order("district_or_city", { ascending: true })
+          .order("fiscal_year", { ascending: true })
+          .range(from, from + DISTRICT_PAGE_SIZE - 1);
 
-    // Prevent duplicate concurrent fetches
-    if (inFlightRef.current.has(stateCode)) return;
-    inFlightRef.current.add(stateCode);
-    setLoadingDistricts(true);
+        if (error) {
+          if (isMounted) setDistrictError(error.message);
+          break;
+        }
 
-    const { data, error } = await supabase
-      .from("v_district_presence")
-      .select("*")
-      .eq("state_code", stateCode);
-
-    inFlightRef.current.delete(stateCode);
-    setLoadingDistricts(false);
-
-    if (!error && data) {
-      const rows = data as DistrictRow[];
-      if (cache.size >= MAX_CACHED_STATES) {
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey) cache.delete(oldestKey);
+        const page = (data as DistrictRow[]) ?? [];
+        all.push(...page);
+        if (page.length < DISTRICT_PAGE_SIZE) break;
       }
-      cache.set(stateCode, rows);
-      setActiveDistricts(rows);
+
+      if (!isMounted) return;
+      setDistrictRows(all);
+      setLoadingDistricts(false);
     }
+
+    loadDistricts();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return {
     summaryRows,
     loadingSummary,
     summaryError,
-    activeDistricts,
+    districtRows,
     loadingDistricts,
-    fetchStateDistricts,
+    districtError,
   };
 }

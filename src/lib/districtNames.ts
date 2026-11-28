@@ -78,7 +78,10 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "andhra pradesh|vishakhapatam": "Visakhapatnam",
   "andhra pradesh|nellore dt": "Nellore",
   "andhra pradesh|spsr nellore": "Nellore",
-  "andhra pradesh|ntr": "NTR",
+  // NTR district was carved out of Krishna in 2022 with Vijayawada as its
+  // headquarters, so both names denote the same point. Kept apart, they plot
+  // as two dots stacked exactly on top of each other on the national map.
+  "andhra pradesh|ntr": "Vijayawada",
   "andhra pradesh|rangareddy": "Ranga Reddy",
   "andhra pradesh|sri satya sai": "Sri Sathya Sai",
   // Bihar

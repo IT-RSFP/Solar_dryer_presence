@@ -4,7 +4,8 @@ import { usePresenceData } from "./hooks/usePresenceData";
 import { IndiaMap } from "./components/IndiaMap";
 import { SplashScreen } from "./components/SplashScreen";
 import { aggregateDistricts } from "./lib/districtNames";
-import type { FilterState } from "./types/presence";
+import type { DistrictAggregate } from "./lib/districtNames";
+import type { DistrictRow, FilterState } from "./types/presence";
 
 const FAMILY_NAMES = ["Sahaj", "Samagra", "Agraj"];
 const SEGMENT_NAMES = ["Farmers", "FPOs", "Others"];
@@ -20,9 +21,9 @@ export default function App() {
     summaryRows,
     loadingSummary,
     summaryError,
-    activeDistricts,
+    districtRows,
     loadingDistricts,
-    fetchStateDistricts,
+    districtError,
   } = usePresenceData();
 
   const [filters, setFilters] = useState<FilterState>({
@@ -112,34 +113,53 @@ export default function App() {
       };
     }, [filteredSummary]);
 
-  const districtTotals = useMemo(() => {
-    if (!selectedState) return [];
+  /**
+   * Every state's district breakdown under the active filters, keyed by state
+   * code. One pass serves three consumers: the national dot layer, the
+   * spotlight card, and the district list in the side panel — so a dot on the
+   * map and a row in the list can never disagree.
+   *
+   * `aggregateDistricts` folds spelling variants together, so "East Godavari"
+   * is one entry (and one dot), not four.
+   */
+  const districtsByState = useMemo(() => {
+    const grouped = new Map<string, { name: string; rows: DistrictRow[] }>();
 
-    const matching = activeDistricts.filter((d) => {
+    for (const d of districtRows) {
       if (filters.fiscalYear !== "ALL" && d.fiscal_year !== filters.fiscalYear)
-        return false;
+        continue;
       if (filters.dryerFamily !== "ALL" && d.dryer_family !== filters.dryerFamily)
-        return false;
+        continue;
       if (
         filters.customerSegment !== "ALL" &&
         d.customer_segment !== filters.customerSegment
       )
-        return false;
-      return true;
-    });
+        continue;
 
-    // Folds spelling variants together, so "East Godavari" is one row, not four.
-    return aggregateDistricts(matching, selectedState.name);
-  }, [activeDistricts, selectedState, filters]);
+      const entry = grouped.get(d.state_code) ?? {
+        name: d.state_name,
+        rows: [],
+      };
+      entry.rows.push(d);
+      grouped.set(d.state_code, entry);
+    }
 
-  const clearSelectedState = () => {
-    setSelectedState(null);
-    fetchStateDistricts(null);
-  };
+    const out = new Map<string, DistrictAggregate[]>();
+    for (const [code, { name, rows }] of grouped) {
+      out.set(code, aggregateDistricts(rows, name));
+    }
+    return out;
+  }, [districtRows, filters]);
+
+  const districtTotals = useMemo(
+    () => (selectedState ? districtsByState.get(selectedState.code) ?? [] : []),
+    [districtsByState, selectedState]
+  );
+
+  const clearSelectedState = () => setSelectedState(null);
 
   const handleSelectState = (code: string, name: string) => {
     setSelectedState({ code, name });
-    fetchStateDistricts(code);
   };
 
   const selectedMetric = selectedState
@@ -292,10 +312,10 @@ export default function App() {
         </div>
 
         {/* ── Error State ── */}
-        {summaryError && (
+        {(summaryError || districtError) && (
           <div className="max-w-7xl mx-auto px-4 sm:px-6 mt-6">
             <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm">
-              Failed to load presence data: {summaryError}
+              Failed to load presence data: {summaryError ?? districtError}
             </div>
           </div>
         )}
@@ -309,10 +329,7 @@ export default function App() {
                 Showing metrics for {selectedState.name}
               </span>
               <button
-                onClick={() => {
-                  setSelectedState(null);
-                  fetchStateDistricts(null);
-                }}
+                onClick={clearSelectedState}
                 className="text-slate-400 hover:text-slate-600 transition-colors"
               >
                 <X className="w-3.5 h-3.5" />
@@ -415,7 +432,7 @@ export default function App() {
                 stateMetrics={stateMetrics}
                 selectedStateCode={selectedState?.code ?? null}
                 onSelectState={handleSelectState}
-                districts={districtTotals}
+                districtsByState={districtsByState}
                 loadingDistricts={loadingDistricts}
                 onClearState={clearSelectedState}
               />

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
-import { geoCentroid } from "d3-geo";
+import { geoCentroid, geoContains } from "d3-geo";
 import { useIndiaFeatures } from "../hooks/useIndiaFeatures";
 import { useLingering } from "../hooks/useLingering";
 import { StateSpotlight, SPOTLIGHT_EXIT_MS } from "./StateSpotlight";
+import { lookupDistrictCoords } from "../data/districtCoords";
 import type { DistrictAggregate } from "../lib/districtNames";
 
 /** One projected feature as handed to us by `<Geographies>`. */
@@ -23,10 +24,25 @@ interface IndiaMapProps {
   stateMetrics: Map<string, StateMetric>;
   selectedStateCode: string | null;
   onSelectState: (stateCode: string, stateName: string) => void;
-  /** District breakdown for the selected state, already de-duplicated. */
-  districts?: DistrictAggregate[];
+  /**
+   * Every state's district breakdown, keyed by state code and already
+   * de-duplicated. Drives both the national dot layer and the spotlight card.
+   */
+  districtsByState?: Map<string, DistrictAggregate[]>;
   loadingDistricts?: boolean;
   onClearState?: () => void;
+}
+
+/** One district plotted on the country map. */
+interface NationalDot {
+  key: string;
+  stateCode: string;
+  stateName: string;
+  district: string;
+  units: number;
+  orders: number;
+  coordinates: [number, number];
+  r: number;
 }
 
 const NAME_TO_ISO: Record<string, string> = {
@@ -145,20 +161,90 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   stateMetrics,
   selectedStateCode,
   onSelectState,
-  districts = [],
+  districtsByState,
   loadingDistricts = false,
   onClearState,
 }) => {
   const [tooltip, setTooltip] = useState<{
     name: string;
+    /** State name, shown under the district name on a dot's tooltip. */
+    sub?: string;
     units: number;
     orders: number;
     x: number;
     y: number;
   } | null>(null);
   const [hoveredIso, setHoveredIso] = useState<string | null>(null);
+  const [hoveredDot, setHoveredDot] = useState<string | null>(null);
+  // On by default: the national district view is what this map is asked to
+  // show. The toggle is there to clear the clutter when reading state totals.
+  const [showDots, setShowDots] = useState(true);
 
   const allFeatures = useIndiaFeatures();
+
+  const districts = useMemo(
+    () => (selectedStateCode ? districtsByState?.get(selectedStateCode) ?? [] : []),
+    [districtsByState, selectedStateCode]
+  );
+
+  /**
+   * Every district in the country that has both a coordinate and a dryer,
+   * ready to plot.
+   *
+   * Districts with no entry in the seed coordinate table are skipped rather
+   * than guessed at, and `geoContains` drops any row filed under the wrong
+   * state — a dot must never appear outside the state it is counted in.
+   */
+  const dots = useMemo<NationalDot[]>(() => {
+    if (!districtsByState || allFeatures.length === 0) return [];
+
+    const featureByCode = new Map(
+      allFeatures
+        .map((f) => [isoOf(f as GeoFeature), f] as const)
+        .filter(([code]) => code !== "")
+    );
+
+    const raw: Omit<NationalDot, "r">[] = [];
+    let maxUnits = 1;
+
+    for (const [stateCode, list] of districtsByState) {
+      const feature = featureByCode.get(stateCode);
+      if (!feature) continue;
+      const stateName = stateMetrics.get(stateCode)?.state_name ?? stateCode;
+
+      for (const d of list) {
+        if (d.unspecified || d.units <= 0) continue;
+
+        const coordinates = lookupDistrictCoords(stateCode, [
+          d.district,
+          ...d.variants,
+        ]);
+        if (!coordinates || !geoContains(feature, coordinates)) continue;
+
+        maxUnits = Math.max(maxUnits, d.units);
+        raw.push({
+          key: `${stateCode}|${d.district}`,
+          stateCode,
+          stateName,
+          district: d.district,
+          units: d.units,
+          orders: d.orders,
+          coordinates,
+        });
+      }
+    }
+
+    // Area-proportional, but on a much tighter range than the spotlight card:
+    // at country scale a 10px dot swallows its neighbours.
+    const sized = raw.map((d) => ({
+      ...d,
+      r: 2.2 + Math.sqrt(d.units / maxUnits) * 6.3,
+    }));
+
+    // Biggest first in the DOM so small dots sit on top and stay hoverable.
+    sized.sort((a, b) => b.r - a.r);
+    return sized;
+  }, [districtsByState, allFeatures, stateMetrics]);
 
   /**
    * Everything the card needs, bundled so it can be held on screen during the
@@ -278,6 +364,52 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
                   );
                 })}
 
+              {/*
+                District dots for the whole country, above the polygons but
+                below the state badges, so a cluster of dots can never hide a
+                state's total.
+              */}
+              {showDots && dots.length > 0 && (
+                <g className="animate-dots-layer">
+                  {dots.map((d) => {
+                    const isHot = hoveredDot === d.key;
+                    return (
+                      <Marker key={d.key} coordinates={d.coordinates}>
+                        <circle
+                          r={isHot ? d.r + 1.8 : d.r}
+                          fill={isHot ? "#9a3412" : "#ea580c"}
+                          fillOpacity={0.72}
+                          stroke="#ffffff"
+                          strokeWidth={0.7}
+                          style={{
+                            cursor: "pointer",
+                            transition: "r 120ms, fill 120ms",
+                          }}
+                          onMouseEnter={(e) => {
+                            setHoveredDot(d.key);
+                            setTooltip({
+                              name: d.district,
+                              sub: d.stateName,
+                              units: d.units,
+                              orders: d.orders,
+                              x: e.clientX,
+                              y: e.clientY,
+                            });
+                          }}
+                          onMouseLeave={() => {
+                            setHoveredDot((prev) =>
+                              prev === d.key ? null : prev
+                            );
+                            setTooltip(null);
+                          }}
+                          onClick={() => onSelectState(d.stateCode, d.stateName)}
+                        />
+                      </Marker>
+                    );
+                  })}
+                </g>
+              )}
+
               {/* Numeric labels, drawn above every polygon so no neighbour covers them */}
               {geographies.map((geo) => {
                 const isoCode = isoOf(geo);
@@ -365,6 +497,27 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
         />
       )}
 
+      {/* District dot toggle - on by default, off for an uncluttered read */}
+      <button
+        type="button"
+        onClick={() => setShowDots((v) => !v)}
+        title={
+          showDots
+            ? "Hide the district dots"
+            : "Show a dot at every district with a deployment"
+        }
+        className={`absolute top-3 right-3 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-[11px] font-medium transition-opacity duration-[600ms] hover:bg-white ${
+          isSpotlightOpen ? "opacity-0 pointer-events-none" : "opacity-100"
+        } ${showDots ? "text-orange-700" : "text-slate-400"}`}
+      >
+        <span
+          className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+            showDots ? "bg-orange-600" : "bg-slate-300"
+          }`}
+        />
+        {showDots ? `${dots.length} districts` : "Districts hidden"}
+      </button>
+
       {/* Legend */}
       <div
         className={`absolute bottom-4 left-4 w-max bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-[600ms] ${
@@ -381,6 +534,19 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
             </span>
             <span>Units in state</span>
           </span>
+          {showDots && (
+            <span className="flex items-start gap-1.5 whitespace-nowrap">
+              <span className="w-4 flex justify-center shrink-0 pt-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-600/75 border border-white shrink-0" />
+              </span>
+              {/* Two lines, not one: "District · size = units" on a single
+                  row would push the legend back over Lakshadweep. */}
+              <span className="flex flex-col leading-tight">
+                <span>District</span>
+                <span className="text-[10px] text-slate-400">size = units</span>
+              </span>
+            </span>
+          )}
           <span className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="w-4 h-3 rounded-sm inline-block border border-slate-300 bg-slate-100 shrink-0" />
             <span>No deployments</span>
@@ -400,6 +566,9 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
             className="fixed z-50 pointer-events-none bg-slate-900/95 backdrop-blur-sm text-white px-4 py-3 rounded-xl shadow-xl text-xs"
           >
             <div className="font-bold text-sm">{tooltip.name}</div>
+            {tooltip.sub && (
+              <div className="text-[10px] text-slate-400 -mt-0.5">{tooltip.sub}</div>
+            )}
             <div className="flex items-baseline gap-3 mt-1 text-amber-300">
               <span>
                 <strong className="text-base">{tooltip.units.toLocaleString()}</strong>{" "}

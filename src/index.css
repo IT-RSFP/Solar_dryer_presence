@@ -140,7 +140,22 @@
   transform-origin: center;
 }
 
+/*
+ * The national dot layer fades in as one group. Animating 250+ circles
+ * individually (as the spotlight card does with ~20) stutters on a mid-range
+ * laptop, and the stagger reads as noise at country scale anyway.
+ */
+@keyframes dots-layer-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-dots-layer {
+  animation: dots-layer-in 0.45s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .animate-dots-layer,
   .animate-spotlight-in,
   .animate-spotlight-out,
   .animate-spotlight-scrim,
