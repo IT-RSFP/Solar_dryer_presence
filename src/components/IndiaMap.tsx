@@ -367,20 +367,22 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
 
       {/* Legend */}
       <div
-        className={`absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-[600ms] ${
+        className={`absolute bottom-4 left-4 w-max bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-[600ms] ${
           isSpotlightOpen ? "opacity-0" : "opacity-100"
         }`}
       >
         <div className="font-semibold text-slate-700 mb-1.5">Dryers Installed</div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1.5">
+        {/* Stacked, not inline: a wide legend here sits on top of Kerala and
+            Lakshadweep. Vertical growth is into empty sea. */}
+        <div className="flex flex-col items-start gap-1.5">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="inline-flex items-center justify-center h-4 min-w-7 px-1 rounded-full bg-white border border-amber-600 text-[9px] font-bold text-amber-900">
               123
             </span>
             <span>Units in state</span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-4 h-3 rounded-sm inline-block border border-slate-300 bg-slate-100" />
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="w-4 h-3 rounded-sm inline-block border border-slate-300 bg-slate-100 shrink-0" />
             <span>No deployments</span>
           </span>
         </div>
