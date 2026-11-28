@@ -1,5 +1,27 @@
 @import "tailwindcss";
 
+/*
+ * Tailwind v4's preflight resets buttons to `cursor: default` (v3 left the
+ * browser's pointer in place), which is why only the map — where the cursor
+ * is set inline on each shape — showed a pointer. Every clickable thing in
+ * this dashboard is a <button> or a <select>, so restore it once here rather
+ * than hanging `cursor-pointer` on each one and having the next element
+ * someone adds miss it.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* ── Splash screen animations ── */
 
 @keyframes spin-slow {
