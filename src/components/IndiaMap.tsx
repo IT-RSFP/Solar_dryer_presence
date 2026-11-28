@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { ComposableMap, Geographies, Geography, Marker } from "react-simple-maps";
 import { geoCentroid } from "d3-geo";
 import { useIndiaFeatures } from "../hooks/useIndiaFeatures";
-import { StateSpotlight } from "./StateSpotlight";
+import { useLingering } from "../hooks/useLingering";
+import { StateSpotlight, SPOTLIGHT_EXIT_MS } from "./StateSpotlight";
 import type { DistrictAggregate } from "../lib/districtNames";
 
 /** One projected feature as handed to us by `<Geographies>`. */
@@ -158,24 +159,51 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   const [hoveredIso, setHoveredIso] = useState<string | null>(null);
 
   const allFeatures = useIndiaFeatures();
-  const spotlit = useMemo(() => {
-    if (!selectedStateCode) return null;
-    return (
-      allFeatures.find((f) => isoOf(f as GeoFeature) === selectedStateCode) ?? null
-    );
-  }, [allFeatures, selectedStateCode]);
 
-  const selectedMetric = selectedStateCode
-    ? stateMetrics.get(selectedStateCode)
-    : undefined;
-  const isSpotlightOpen = Boolean(spotlit && onClearState);
+  /**
+   * Everything the card needs, bundled so it can be held on screen during the
+   * collapse — by then App has already cleared the selection, and reading the
+   * live props would blank the card mid-animation.
+   */
+  const liveSpotlight = useMemo(() => {
+    if (!selectedStateCode || !onClearState) return null;
+    const feature = allFeatures.find(
+      (f) => isoOf(f as GeoFeature) === selectedStateCode
+    );
+    if (!feature) return null;
+    const metric = stateMetrics.get(selectedStateCode);
+    return {
+      feature,
+      code: selectedStateCode,
+      name: metric?.state_name ?? "",
+      units: metric?.total_units ?? 0,
+      orders: metric?.order_count ?? 0,
+      districts,
+      loadingDistricts,
+    };
+  }, [
+    allFeatures,
+    selectedStateCode,
+    stateMetrics,
+    districts,
+    loadingDistricts,
+    onClearState,
+  ]);
+
+  const { rendered: spotlight, exiting } = useLingering(
+    liveSpotlight,
+    SPOTLIGHT_EXIT_MS
+  );
+
+  // Start restoring the base map as soon as the card begins collapsing.
+  const isSpotlightOpen = spotlight !== null && !exiting;
 
   return (
     <div className="relative w-full h-135 bg-gradient-to-b from-slate-50 to-white overflow-hidden flex items-center justify-center">
       <ComposableMap
         projection="geoMercator"
         projectionConfig={{ scale: 950, center: [82.8, 22.5] }}
-        className={`w-full h-full transition-all duration-300 ${
+        className={`w-full h-full transition-all duration-[600ms] ease-out ${
           isSpotlightOpen ? "opacity-35 blur-[1.5px] scale-[0.97]" : ""
         }`}
       >
@@ -321,22 +349,25 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
       </ComposableMap>
 
       {/* Selected state lifted out of the map */}
-      {spotlit && onClearState && (
+      {spotlight && onClearState && (
         <StateSpotlight
-          feature={spotlit}
-          stateCode={selectedStateCode ?? ""}
-          stateName={selectedMetric?.state_name ?? ""}
-          units={selectedMetric?.total_units ?? 0}
-          orders={selectedMetric?.order_count ?? 0}
-          districts={districts}
-          loading={loadingDistricts}
+          // Remount on a different state so the entry animation replays.
+          key={spotlight.code}
+          feature={spotlight.feature}
+          stateCode={spotlight.code}
+          stateName={spotlight.name}
+          units={spotlight.units}
+          orders={spotlight.orders}
+          districts={spotlight.districts}
+          loading={spotlight.loadingDistricts}
+          exiting={exiting}
           onClose={onClearState}
         />
       )}
 
       {/* Legend */}
       <div
-        className={`absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-300 ${
+        className={`absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2.5 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-[600ms] ${
           isSpotlightOpen ? "opacity-0" : "opacity-100"
         }`}
       >

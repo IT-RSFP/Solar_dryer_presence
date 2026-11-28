@@ -5,6 +5,13 @@ import type { StateFeature } from "../hooks/useIndiaFeatures";
 import type { DistrictAggregate } from "../lib/districtNames";
 import { lookupDistrictCoords } from "../data/districtCoords";
 
+/**
+ * How long the card is kept mounted after the selection clears, so the
+ * collapse can finish. Must stay >= the `.animate-spotlight-out` duration in
+ * index.css (0.5s).
+ */
+export const SPOTLIGHT_EXIT_MS = 520;
+
 interface StateSpotlightProps {
   feature: StateFeature;
   stateCode: string;
@@ -13,6 +20,8 @@ interface StateSpotlightProps {
   orders: number;
   districts: DistrictAggregate[];
   loading: boolean;
+  /** True while the card is collapsing back into the map. */
+  exiting?: boolean;
   onClose: () => void;
 }
 
@@ -43,6 +52,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
   orders,
   districts,
   loading,
+  exiting = false,
   onClose,
 }) => {
   const [hovered, setHovered] = useState<PlottedDistrict | null>(null);
@@ -102,14 +112,22 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
     <div className="absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
       {/* Shading behind the card — darker at the edges, clear at the centre */}
       <div
-        className="animate-spotlight-scrim absolute inset-0"
+        className={`absolute inset-0 ${
+          exiting ? "animate-spotlight-scrim-out" : "animate-spotlight-scrim"
+        }`}
         style={{
           background:
             "radial-gradient(ellipse at center, rgba(15,23,42,0) 35%, rgba(15,23,42,0.10) 70%, rgba(15,23,42,0.20) 100%)",
         }}
       />
 
-      <div className="animate-spotlight-in relative pointer-events-auto w-full max-w-[540px] bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden">
+      <div
+        className={`relative w-full max-w-[540px] bg-white rounded-2xl shadow-2xl ring-1 ring-slate-900/10 overflow-hidden ${
+          exiting
+            ? "animate-spotlight-out pointer-events-none"
+            : "animate-spotlight-in pointer-events-auto"
+        }`}
+      >
         {/* One light sweep as the card settles */}
         <div
           className="animate-spotlight-sheen absolute inset-y-0 -left-1/3 w-1/3 z-10 pointer-events-none"
