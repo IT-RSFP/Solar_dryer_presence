@@ -503,8 +503,8 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
         onClick={() => setShowDots((v) => !v)}
         title={
           showDots
-            ? "Hide the district dots"
-            : "Show a dot at every district with a deployment"
+            ? `Hide the ${dots.length} district markers`
+            : `Show a marker at each of the ${dots.length} districts with a deployment`
         }
         className={`absolute top-3 right-3 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-[11px] font-medium transition-opacity duration-[600ms] hover:bg-white ${
           isSpotlightOpen ? "opacity-0 pointer-events-none" : "opacity-100"
@@ -515,7 +515,7 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
             showDots ? "bg-orange-600" : "bg-slate-300"
           }`}
         />
-        {showDots ? `${dots.length} districts` : "Districts hidden"}
+        {showDots ? "Hide District Markers" : "Show District Markers"}
       </button>
 
       {/* Legend */}

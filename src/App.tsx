@@ -308,6 +308,31 @@ export default function App() {
                 Clear
               </button>
             )}
+
+            {/*
+              Lives in the filter bar, not above the KPI cards: as a block in
+              <main> it appeared and disappeared with the selection, pushing
+              the whole dashboard down and letting it spring back. Here it
+              grows into space the bar already reserves, so nothing below moves.
+            */}
+            {selectedState && (
+              <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 text-xs font-semibold pl-3 pr-1.5 py-1 rounded-full border border-amber-200 animate-dash-enter">
+                <MapPin className="w-3 h-3 shrink-0" />
+                {/* Capped per breakpoint so the chip stays on the filter
+                    bar's first line rather than wrapping it onto a second. */}
+                <span className="truncate max-w-[120px] sm:max-w-[160px] lg:max-w-[240px]">
+                  <span className="hidden sm:inline">Showing metrics for </span>
+                  {selectedState.name}
+                </span>
+                <button
+                  onClick={clearSelectedState}
+                  title="Clear state selection"
+                  className="p-0.5 rounded-full text-amber-500 hover:bg-amber-100 hover:text-amber-800 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
           </div>
         </div>
 
@@ -321,22 +346,6 @@ export default function App() {
         )}
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-          {/* ── KPI scope badge ── */}
-          {selectedState && (
-            <div className="flex items-center gap-2 text-xs animate-dash-enter">
-              <span className="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 font-semibold px-3 py-1 rounded-full border border-amber-200">
-                <MapPin className="w-3 h-3" />
-                Showing metrics for {selectedState.name}
-              </span>
-              <button
-                onClick={clearSelectedState}
-                className="text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
           {/* ── KPI Cards ── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-dash-enter">
             {/* Total Dryers */}
