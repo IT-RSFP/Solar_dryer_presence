@@ -511,13 +511,23 @@ export default function App() {
                                   : "font-medium text-slate-700"
                               }
                               title={
-                                d.variants.length > 1
-                                  ? `Merged spellings: ${d.variants.join(", ")}`
-                                  : undefined
+                                d.unspecified
+                                  ? `No district recorded on these orders${
+                                      d.variants.length
+                                        ? ` (filed as: ${d.variants.join(", ")})`
+                                        : ""
+                                    }`
+                                  : d.variants.length > 1
+                                    ? `Merged spellings: ${d.variants.join(", ")}`
+                                    : undefined
                               }
                             >
                               {d.district}
-                              {d.variants.length > 1 && (
+                              {/* The +N badge counts merged spellings of one
+                                  real place. The Unspecified bucket holds
+                                  several different placeholder values, so a
+                                  count there would read as districts. */}
+                              {!d.unspecified && d.variants.length > 1 && (
                                 <span className="ml-1.5 text-[10px] font-normal text-amber-600">
                                   +{d.variants.length - 1}
                                 </span>

@@ -140,6 +140,9 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "west bengal|burdwan": "Purba Bardhaman",
 };
 
+/** The label for rows whose district could not be traced to a place. */
+export const UNSPECIFIED = "Unspecified";
+
 /** Values that mean "district not recorded" rather than naming a place. */
 const PLACEHOLDERS = new Set([
   "multiple",
@@ -148,13 +151,27 @@ const PLACEHOLDERS = new Set([
   "n a",
   "none",
   "null",
+  "nil",
+  "blank",
   "unknown",
   "other",
   "others",
+  "various",
+  "misc",
+  "miscellaneous",
+  "tbd",
   "not specified",
+  "not available",
+  "not mentioned",
+  "not known",
+  // v_district_presence substitutes a label of its own for a missing
+  // district, so "Unspecified" arrives looking like a place name and
+  // clusters separately — giving two identically-named rows, one from the
+  // data and one computed here. Folding the bucket's own name in collapses
+  // them, for every state, and keeps the invariant that no real cluster can
+  // ever be called UNSPECIFIED.
+  baseForm(UNSPECIFIED),
 ]);
-
-export const UNSPECIFIED = "Unspecified";
 
 /** Lowercase ASCII, letters and single spaces only. */
 export function baseForm(value: string): string {
