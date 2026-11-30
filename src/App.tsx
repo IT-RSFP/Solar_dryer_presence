@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Sun, MapPin, Layers, Users, X, SlidersHorizontal, ChevronRight } from "lucide-react";
+import {
+  Sun,
+  MapPin,
+  Layers,
+  Users,
+  X,
+  SlidersHorizontal,
+  ChevronRight,
+  FileBarChart2,
+  ArrowLeft,
+} from "lucide-react";
 import { usePresenceData } from "./hooks/usePresenceData";
 import { IndiaMap } from "./components/IndiaMap";
+import { ImpactReport } from "./components/ImpactReport";
 import { SplashScreen } from "./components/SplashScreen";
 import { aggregateDistricts } from "./lib/districtNames";
 import type { DistrictAggregate } from "./lib/districtNames";
@@ -36,6 +47,14 @@ export default function App() {
     code: string;
     name: string;
   } | null>(null);
+
+  /**
+   * Which view is on screen. The two are siblings under one shell rather than
+   * routes: the header stays put across both, so there is never a screen
+   * without a way back. The impact report reads the live Apps Script feed,
+   * not the presence data behind this dashboard.
+   */
+  const [view, setView] = useState<"dashboard" | "impact">("dashboard");
 
   // ── Splash screen lifecycle ──
   const [minTimePassed, setMinTimePassed] = useState(false);
@@ -224,12 +243,16 @@ export default function App() {
 
       {/* Dashboard */}
       <div
-        className={`min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900 transition-opacity duration-500 ${
-          readyToReveal ? "opacity-100" : "opacity-0"
-        }`}
+        className={`min-h-screen text-slate-900 transition-opacity duration-500 ${
+          view === "impact" ? "bg-[#f0fdf4]" : "bg-gradient-to-b from-slate-50 to-slate-100"
+        } ${readyToReveal ? "opacity-100" : "opacity-0"}`}
       >
         {/* ── Header ── */}
-        <header className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg">
+        <header
+          className={`bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg ${
+            view === "impact" ? "sticky top-0 z-40" : ""
+          }`}
+        >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 flex items-center justify-center shrink-0 shadow-md shadow-amber-500/25">
               <Sun className="w-6 h-6 text-white" strokeWidth={1.8} />
@@ -241,11 +264,40 @@ export default function App() {
                 <span className="font-semibold text-amber-400">Solar Dryer Presence</span>
               </h1>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                National deployment footprint across India &bull; FY 2022&ndash;26
+                {view === "impact"
+                  ? "Environmental, social and economic impact report"
+                  : "National deployment footprint across India • FY 2022–26"}
               </p>
             </div>
+
+            {/*
+              One slot, two jobs: the way out of the report sits exactly where
+              the way in was, so it is never hunted for.
+            */}
+            {view === "dashboard" ? (
+              <button
+                onClick={() => setView("impact")}
+                className="ml-auto shrink-0 cursor-pointer inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-50 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              >
+                <FileBarChart2 className="w-4 h-4 shrink-0" strokeWidth={1.8} />
+                <span className="hidden sm:inline">Impact Report</span>
+                <span className="sm:hidden">Impact</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => setView("dashboard")}
+                className="ml-auto shrink-0 cursor-pointer inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs sm:text-sm font-semibold text-white transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={2} />
+                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="sm:hidden">Back</span>
+              </button>
+            )}
           </div>
         </header>
+
+        {view === "dashboard" ? (
+          <>
 
         {/* ── Filter Bar ── */}
         <div className="bg-white border-b border-slate-200 shadow-sm">
@@ -596,6 +648,10 @@ export default function App() {
             <span className="text-slate-300">Solar Dryer National Presence Dashboard</span>
           </div>
         </footer>
+          </>
+        ) : (
+          <ImpactReport onBack={() => setView("dashboard")} />
+        )}
       </div>
     </>
   );
