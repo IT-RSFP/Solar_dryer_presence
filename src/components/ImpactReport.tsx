@@ -555,12 +555,47 @@ function buildSections(r: ImpactReportModel): Section[] {
       title: "Impact at a glance",
       icon: Target,
       blurb: "The headline figures for the selected reporting period.",
-      visible: r.overview.length > 0,
+      visible: r.overview.length > 0 || !!r.womenEntrepreneurs || !!r.womenJobs,
       body: (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          {r.overview.map((c, i) => (
-            <StatTile key={c.label} card={c} icon={OVERVIEW_ICONS[i] ?? Leaf} />
-          ))}
+        /*
+         * Gender balance sits beside the headline tiles rather than below
+         * them, so promoting it to the top does not push the other at-a-glance
+         * figures off the first screen. Below `lg` the two stack, tiles first.
+         */
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          {r.overview.length > 0 && (
+            <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+              {r.overview.map((c, i) => (
+                <StatTile key={c.label} card={c} icon={OVERVIEW_ICONS[i] ?? Leaf} />
+              ))}
+            </div>
+          )}
+          {(r.womenEntrepreneurs || r.womenJobs) && (
+            <Panel
+              title="Gender balance"
+              subtitle="Share of women among those reached"
+              className={r.overview.length > 0 ? "" : "lg:col-span-3"}
+            >
+              <div className="grid grid-cols-2 gap-3">
+                {r.womenEntrepreneurs && (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600 text-center mb-1">
+                      Among entrepreneurs
+                    </p>
+                    <GaugeDial gauge={r.womenEntrepreneurs} />
+                  </div>
+                )}
+                {r.womenJobs && (
+                  <div>
+                    <p className="text-xs font-medium text-slate-600 text-center mb-1">
+                      Among direct jobs
+                    </p>
+                    <GaugeDial gauge={r.womenJobs} />
+                  </div>
+                )}
+              </div>
+            </Panel>
+          )}
         </div>
       ),
     },
@@ -602,13 +637,7 @@ function buildSections(r: ImpactReportModel): Section[] {
       title: "Social & livelihood impact",
       icon: Users,
       blurb: "Entrepreneurs engaged, jobs created and who is doing the work.",
-      visible:
-        r.socialBars.length > 0 ||
-        r.workforceBars.length > 0 ||
-        !!r.womenEntrepreneurs ||
-        !!r.womenJobs ||
-        entChart ||
-        jobChart,
+      visible: r.socialBars.length > 0 || r.workforceBars.length > 0 || entChart || jobChart,
       body: (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {r.socialBars.length > 0 && (
@@ -624,28 +653,7 @@ function buildSections(r: ImpactReportModel): Section[] {
               <RankedBars rows={r.workforceBars} />
             </Panel>
           )}
-          {(r.womenEntrepreneurs || r.womenJobs) && (
-            <Panel title="Gender balance" subtitle="Share of women among those reached">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {r.womenEntrepreneurs && (
-                  <div>
-                    <p className="text-xs font-medium text-slate-600 text-center mb-1">
-                      Among entrepreneurs
-                    </p>
-                    <GaugeDial gauge={r.womenEntrepreneurs} />
-                  </div>
-                )}
-                {r.womenJobs && (
-                  <div>
-                    <p className="text-xs font-medium text-slate-600 text-center mb-1">
-                      Among direct jobs
-                    </p>
-                    <GaugeDial gauge={r.womenJobs} />
-                  </div>
-                )}
-              </div>
-            </Panel>
-          )}
+          {/* Gender balance was moved up into "Impact at a glance". */}
           {entChart && (
             <Panel title="Entrepreneur engagements" subtitle="Monthly">
               <TimeChart data={r.entrepreneurSeries} />
@@ -713,11 +721,19 @@ function buildSections(r: ImpactReportModel): Section[] {
       blurb: "Mapped to the UN Sustainable Development Goals.",
       visible: r.sdgGroups.length > 0,
       body: (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        /*
+         * Flex-wrap rather than a grid. How many goals appear depends on the
+         * period — one with no reported data drops out — so a fixed 3-column
+         * grid leaves whatever lands on the last row stranded at the left.
+         * `justify-center` centres any incomplete row at any count, and the
+         * widths are the grid tracks the cards would have had: an n-th of the
+         * row, less that card's share of the 1rem gap.
+         */
+        <div className="flex flex-wrap justify-center gap-4">
           {r.sdgGroups.map((g) => (
             <div
               key={g.goal}
-              className="bg-white rounded-2xl ring-1 ring-emerald-900/5 shadow-sm hover:shadow-md transition-shadow p-5 overflow-hidden"
+              className="flex flex-col w-full sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(33.333%_-_0.667rem)] bg-white rounded-2xl ring-1 ring-emerald-900/5 shadow-sm hover:shadow-md transition-shadow p-5 overflow-hidden"
               style={{ borderTop: `5px solid ${g.color}` }}
             >
               <div className="flex items-center gap-2.5">
@@ -729,7 +745,12 @@ function buildSections(r: ImpactReportModel): Section[] {
                 </span>
                 <h3 className="text-sm font-semibold text-slate-900 leading-tight">{g.goalName}</h3>
               </div>
-              <div className="mt-4 space-y-3">
+              {/*
+                Cards in a row stretch to a common height, so a one-metric card
+                beside a two-metric one would sit top-heavy with dead space
+                below. Centring the block in the space left over evens them out.
+              */}
+              <div className="mt-4 flex-1 flex flex-col justify-center gap-3">
                 {g.metrics.map((m) => (
                   <div key={m.label}>
                     <div className="text-2xl font-bold text-slate-900">{m.display}</div>
@@ -856,22 +877,32 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
       {/* ── Hero ── */}
       {!presenting && (
         <div className="bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-800 text-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-            <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-emerald-200/90">
-              <Leaf className="w-3.5 h-3.5" />
-              RAHEJA SOLAR FOOD PROCESSING
-            </span>
-            <h1 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight">Impact in action</h1>
-            <p className="mt-2 text-emerald-100/85 text-sm sm:text-base">
-              Environmental sustainability · Rural livelihoods · Inclusive growth
-            </p>
+          {/*
+            Two columns from `lg` up, with the hero figure beside the title
+            rather than beneath it. Stacked, the hero ate roughly 100px more
+            height than the section below it could spare, which is what pushed
+            the at-a-glance figures off the opening screen.
+          */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 lg:flex lg:items-end lg:justify-between lg:gap-10">
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-emerald-200/90">
+                <Leaf className="w-3.5 h-3.5" />
+                RAHEJA SOLAR FOOD PROCESSING
+              </span>
+              <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+                Impact in action
+              </h1>
+              <p className="mt-2 text-emerald-100/85 text-sm sm:text-base">
+                Environmental sustainability · Rural livelihoods · Inclusive growth
+              </p>
+            </div>
 
             {hero && (
-              <div className="mt-8 sm:mt-10">
-                <div className="text-5xl sm:text-6xl font-bold tracking-tight">
+              <div className="mt-6 lg:mt-0 shrink-0 lg:text-right">
+                <div className="text-4xl sm:text-5xl font-bold tracking-tight">
                   {fmt(hero.value)}
                   {hero.unit && (
-                    <span className="ml-2 text-2xl sm:text-3xl font-semibold text-emerald-200">
+                    <span className="ml-2 text-xl sm:text-2xl font-semibold text-emerald-200">
                       {hero.unit}
                     </span>
                   )}

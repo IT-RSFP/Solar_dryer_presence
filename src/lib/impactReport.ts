@@ -147,6 +147,21 @@ const INDIAN_REGIONS = new Set(
   ).split("|")
 );
 
+/**
+ * SDG goals withheld from the report.
+ *
+ * Zero Hunger (2) is excluded by request. The mapping still arrives from the
+ * endpoint — this is a decision about what the app presents, not about what
+ * the sheet publishes, so the standalone HTML report at /exec still shows it.
+ *
+ * The durable alternative is an "SDG Mapping" tab in the spreadsheet with
+ * `enabled = FALSE` on that row: `getImpactData()` already prefers that tab
+ * over its built-in fallback list, and both reports honour the flag. That
+ * would move the choice to the people who own the data. See the note in
+ * `src/data/impactData.ts` about the tab being absent today.
+ */
+const EXCLUDED_SDG_GOALS = new Set<number>([2]);
+
 const SDG_COLORS: Record<number, string> = {
   2: "#DDA63A",
   5: "#FF3A21",
@@ -476,6 +491,7 @@ export function buildImpactReport(
   const grouped = new Map<number, SdgGroup>();
   for (const [goal, goalName, label, numerator, denominator, factor, unit, enabled] of
     data.sdg ?? []) {
+    if (EXCLUDED_SDG_GOALS.has(goal)) continue;
     if (enabled !== true || (factor as unknown) === "" || !Number.isFinite(+factor)) continue;
     const n = sdgValue(numerator);
     const d = denominator ? sdgValue(denominator) : 1;
