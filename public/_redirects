@@ -1,0 +1,13 @@
+# SPA fallback.
+#
+# Netlify serves real files from this directory first, so this rule only
+# catches paths with no matching file -- /impact-report, and anything else --
+# and hands them the app shell for the client-side router to resolve.
+#
+# Without it, refreshing on /impact-report or opening a pasted link returns
+# 404, because Netlify looks for a file at that path and finds none.
+#
+# This file lives in public/ so Vite copies it into dist/, which means it
+# travels with a drag-and-drop or `netlify deploy --dir=dist` as well as a
+# repo build.
+/*  /index.html  200

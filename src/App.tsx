@@ -11,6 +11,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { usePresenceData } from "./hooks/usePresenceData";
+import { useRoute } from "./hooks/useRoute";
 import { IndiaMap } from "./components/IndiaMap";
 import { ImpactReport } from "./components/ImpactReport";
 import { SplashScreen } from "./components/SplashScreen";
@@ -49,12 +50,12 @@ export default function App() {
   } | null>(null);
 
   /**
-   * Which view is on screen. The two are siblings under one shell rather than
-   * routes: the header stays put across both, so there is never a screen
-   * without a way back. The impact report reads the live Apps Script feed,
-   * not the presence data behind this dashboard.
+   * Which page is on screen, driven by the URL: "/" for the presence
+   * dashboard, "/impact-report" for the impact report. The two render as
+   * siblings under one shell, so the header stays put across both and there
+   * is never a screen without a way back.
    */
-  const [view, setView] = useState<"dashboard" | "impact">("dashboard");
+  const { route, navigate } = useRoute();
 
   // ── Splash screen lifecycle ──
   const [minTimePassed, setMinTimePassed] = useState(false);
@@ -65,7 +66,9 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  const readyToReveal = !loadingSummary && minTimePassed;
+  // The impact report does not use presence data, so a deep link to it waits
+  // only on the splash's minimum time, not on the dashboard's Supabase query.
+  const readyToReveal = minTimePassed && (route === "impact" || !loadingSummary);
 
   useEffect(() => {
     if (readyToReveal) {
@@ -244,13 +247,13 @@ export default function App() {
       {/* Dashboard */}
       <div
         className={`min-h-screen text-slate-900 transition-opacity duration-500 ${
-          view === "impact" ? "bg-[#f0fdf4]" : "bg-gradient-to-b from-slate-50 to-slate-100"
+          route === "impact" ? "bg-[#f0fdf4]" : "bg-gradient-to-b from-slate-50 to-slate-100"
         } ${readyToReveal ? "opacity-100" : "opacity-0"}`}
       >
         {/* ── Header ── */}
         <header
           className={`bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-lg ${
-            view === "impact" ? "sticky top-0 z-40" : ""
+            route === "impact" ? "sticky top-0 z-40" : ""
           }`}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-4">
@@ -264,7 +267,7 @@ export default function App() {
                 <span className="font-semibold text-amber-400">Solar Dryer Presence</span>
               </h1>
               <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                {view === "impact"
+                {route === "impact"
                   ? "Environmental, social and economic impact report"
                   : "National deployment footprint across India • FY 2022–26"}
               </p>
@@ -274,9 +277,9 @@ export default function App() {
               One slot, two jobs: the way out of the report sits exactly where
               the way in was, so it is never hunted for.
             */}
-            {view === "dashboard" ? (
+            {route === "dashboard" ? (
               <button
-                onClick={() => setView("impact")}
+                onClick={() => navigate("impact")}
                 className="ml-auto shrink-0 cursor-pointer inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-500/15 hover:bg-emerald-500/25 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-50 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
               >
                 <FileBarChart2 className="w-4 h-4 shrink-0" strokeWidth={1.8} />
@@ -285,7 +288,7 @@ export default function App() {
               </button>
             ) : (
               <button
-                onClick={() => setView("dashboard")}
+                onClick={() => navigate("dashboard")}
                 className="ml-auto shrink-0 cursor-pointer inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs sm:text-sm font-semibold text-white transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={2} />
@@ -296,7 +299,7 @@ export default function App() {
           </div>
         </header>
 
-        {view === "dashboard" ? (
+        {route === "dashboard" ? (
           <>
 
         {/* ── Filter Bar ── */}
@@ -650,7 +653,7 @@ export default function App() {
         </footer>
           </>
         ) : (
-          <ImpactReport onBack={() => setView("dashboard")} />
+          <ImpactReport onBack={() => navigate("dashboard")} />
         )}
       </div>
     </>

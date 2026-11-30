@@ -1,0 +1,21 @@
+# Netlify configuration for the Solar Dryer Presence dashboard.
+#
+# Used when the site is built by Netlify from a connected repository. For a
+# drag-and-drop or CLI deploy of a locally built dist/, the same redirect
+# travels inside the bundle via public/_redirects. If both are present
+# netlify.toml wins; they say the same thing.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8 needs Node 20.19+ or 22.12+; Netlify's default is older on some
+  # build images, and the failure reads as an unrelated syntax error.
+  NODE_VERSION = "22"
+
+# See public/_redirects for why this rule exists. Keep the two in step.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
