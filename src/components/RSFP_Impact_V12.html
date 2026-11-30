@@ -1,0 +1,1890 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <base target="_top">
+  <title>RSFP | Impact</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #f3f6f3;
+      color: #173b31;
+      font: 15px system-ui;
+    }
+
+    header {
+      background: #153e32;
+      color: white;
+      padding: 32px 5%;
+    }
+
+    h1 {
+      font-size: 36px;
+      margin: 8px 0;
+    }
+
+    main {
+      max-width: 1280px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    h2 {
+      margin: 32px 0 12px;
+      font-size: 23px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi,
+    .panel,
+    .controls {
+      background: white;
+      border: 1px solid #dce6df;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: 29px;
+      margin: 10px 0;
+    }
+
+    .muted,
+    small {
+      color: #61756a;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    select,
+    button {
+      padding: 9px;
+      margin: 4px;
+      border: 1px solid #a8bcb0;
+      border-radius: 6px;
+      background: white;
+      color: #173b31;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+    }
+
+    footer {
+      margin: 30px 0;
+      color: #61756a;
+    }
+
+    .panel h3 {
+      margin: 0 0 12px;
+    }
+
+    .bar {
+      background: #398363;
+      height: 12px;
+      border-radius: 4px;
+    }
+
+    .barrow {
+      margin: 12px 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    /* ── Geographical reach: one row per location ── */
+
+    .region-row {
+      display: grid;
+      grid-template-columns: minmax(100px, 155px) 1fr 65px;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      margin: 0;
+      padding: 7px 3px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .region-row:hover,
+    .region-row[aria-pressed=true] {
+      background: #e7f2eb;
+    }
+
+    .region-track {
+      height: 19px;
+      background: #edf2ee;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .region-fill {
+      height: 100%;
+      background: #398363;
+      border-radius: 3px;
+    }
+
+    .region-number {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .region-detail {
+      padding: 12px;
+      background: #f1f6f2;
+      border-radius: 6px;
+      margin-top: 12px;
+    }
+
+    .region-axis {
+      display: flex;
+      justify-content: space-between;
+      margin: 0 68px 4px 165px;
+      font-size: 11px;
+      color: #61756a;
+    }
+
+    .region-group {
+      margin: 15px 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 500px) {
+      .region-row {
+        grid-template-columns: 100px 1fr 48px;
+        gap: 5px;
+        font-size: 12px;
+      }
+
+      .region-axis {
+        margin-left: 105px;
+        margin-right: 53px;
+      }
+    }
+
+    /* ── Narrative callouts under each section heading ── */
+
+    .highlights {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .highlight {
+      background: #fff;
+      border-left: 4px solid #398363;
+      padding: 18px 22px;
+      border-radius: 8px;
+      line-height: 1.6;
+    }
+
+    .highlight b {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 5px;
+    }
+
+    /* ── Presentation mode: one section per slide, scaled up ── */
+
+    .present main {
+      max-width: 1450px;
+    }
+
+    .present h2 {
+      font-size: clamp(28px, 4vw, 48px);
+    }
+
+    .present .kpi strong {
+      font-size: clamp(32px, 5vw, 60px);
+    }
+
+    .present .highlight {
+      font-size: clamp(17px, 2vw, 24px);
+    }
+
+    .present .panel svg {
+      max-height: 320px;
+    }
+
+    .present header {
+      padding: 18px 5%;
+    }
+
+    .slide-off {
+      display: none !important;
+    }
+
+    .nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .present .controls {
+      position: static;
+    }
+
+    .present .charts {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+    }
+
+    .geography {
+      grid-column: 1/-1;
+    }
+
+    .geography .region-track {
+      height: 25px;
+    }
+
+    .geography .region-row {
+      padding-block: 9px;
+    }
+
+    .geography .region-fill {
+      background: #398363;
+    }
+
+    .geography .region-row span:first-child {
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <small style="color:#d1e5d7">RAHEJA SOLAR FOOD PROCESSING</small>
+    <h1>Impact in action</h1>
+    <div>Environmental sustainability · Rural livelihoods · Inclusive growth</div>
+  </header>
+
+  <main>
+    <div class="controls">
+      <select id="period" aria-label="Reporting period"></select>
+      <button id="refresh">Refresh report</button>
+      <button id="mode">Presentation mode</button>
+      <span class="nav" id="nav" hidden>
+        <button id="prev">Previous</button>
+        <span id="slidecount"></span>
+        <button id="next">Next</button>
+        <button id="full">Full screen</button>
+      </span>
+      <span id="status"></span>
+      <div class="muted" id="coverage"></div>
+    </div>
+
+    <h2>Impact at a glance</h2>
+    <div class="grid" id="overview"></div>
+
+    <h2>Environmental impact</h2>
+    <div class="grid" id="environment"></div>
+    <div class="charts">
+      <div class="panel">
+        <h3>Food loss avoided · monthly</h3>
+        <div id="losschart"></div>
+      </div>
+      <div class="panel">
+        <h3>Fresh produce processing potential · monthly</h3>
+        <div id="freshchart"></div>
+      </div>
+    </div>
+
+    <h2>Social &amp; livelihood impact</h2>
+    <div class="charts">
+      <div class="panel">
+        <h3>Livelihood generation · reported reach</h3>
+        <div id="social"></div>
+        <p class="muted">Indicators may overlap; do not add them together.</p>
+      </div>
+      <div class="panel">
+        <h3>Workforce · latest reported month</h3>
+        <div id="workforce"></div>
+      </div>
+      <div class="panel">
+        <h3>Women among entrepreneurs</h3>
+        <div id="g1"></div>
+      </div>
+      <div class="panel">
+        <h3>Women among direct jobs</h3>
+        <div id="g2"></div>
+      </div>
+      <div class="panel">
+        <h3>Entrepreneur engagements · monthly</h3>
+        <div id="entchart"></div>
+      </div>
+      <div class="panel">
+        <h3>Direct jobs · monthly</h3>
+        <div id="jobchart"></div>
+      </div>
+    </div>
+
+    <h2>Economic impact</h2>
+    <div class="grid" id="economic"></div>
+
+    <h2>Technology &amp; geographical reach</h2>
+    <div class="grid" id="tech"></div>
+    <div class="charts">
+      <div class="panel geography">
+        <h3>Geographical impact &amp; reach</h3>
+        <p class="muted">Standard dryer units by location · select a bar for details</p>
+        <div id="regions"></div>
+      </div>
+      <div class="panel">
+        <h3>Standard dryer units · monthly</h3>
+        <div id="unitschart"></div>
+      </div>
+    </div>
+
+    <h2>Our contribution to global sustainable development</h2>
+    <div class="grid" id="sdgscore"></div>
+
+    <footer>
+      Impact figures are based on recorded operational data, field assessments and
+      standardized estimation methodologies.
+    </footer>
+  </main>
+
+  <script>
+    // ── Embedded snapshot ───────────────────────────────────────────────
+    // Replaced wholesale by refresh() when the report runs inside Apps Script.
+
+    let data = {
+      // key, value, note — null means "not approved for reporting yet"
+      config: [
+        ["cutoff", "2026-09-30", "Approved reporting end"],
+        ["operational_pct", 80, "Percent"],
+        ["cycle_days", 3, "Days"],
+        ["age0_pct", 80, "First 12 months"],
+        ["age1_pct", 70, "Next 12 months"],
+        ["age2_pct", 60, "Older"],
+        ["fresh_ratio", 10, "Fresh kg per dried kg"],
+        ["loss_pct", null, "Pending research approval"],
+        ["ghg_factor", 2.3, "kg CO2e per kg saved"],
+        ["electric_factor", null, "Net kWh per kg fresh saved"],
+        ["price", null, "INR per kg dried output"],
+        ["cost_pct", null, "Percent of gross income"],
+        ["historical_unit_price", 22500, "Taxable billing before GST; round per invoice"],
+        ["historical_capacity", 20, "kg per estimated dryer"],
+        ["historical_start", "2022-07-01", "First available historical sales month"]
+      ],
+
+      // dryer capacity (kg) → standard-unit equivalent
+      master: [
+        [5, 0.25],
+        [20, 1],
+        [40, 2],
+        [60, 3],
+        [80, 4],
+        [100, 5],
+        [500, 10],
+        [1000, 20],
+        [50, 2.5]
+      ],
+
+      // month, capacity (kg), quantity, location, source row
+      sales: [
+        ["2024-04-30", 500, 1, "Andhra Pradesh", "2024:3"],
+        ["2024-04-30", 100, 1, "Rajasthan", "2024:4"],
+        ["2024-04-30", 100, 1, "Bihar", "2024:5"],
+        ["2024-04-30", 100, 1, "Uttar Pradesh", "2024:6"],
+        ["2024-04-30", 100, 1, "Uttar Pradesh", "2024:7"],
+        ["2024-04-30", 100, 1, "Uttar Pradesh", "2024:8"],
+        ["2024-04-30", 100, 1, "Madhya Pradesh", "2024:9"],
+        ["2024-04-30", 100, 1, "Madhya Pradesh", "2024:10"],
+        ["2024-04-30", 100, 1, "Maharashtra", "2024:11"],
+        ["2024-04-30", 100, 1, "Uttar Pradesh", "2024:12"],
+        ["2024-04-30", 500, 1, "Madhya Pradesh", "2024:13"],
+        ["2024-04-30", 1000, 1, "Andhra Pradesh", "2024:14"],
+        ["2024-04-30", 1000, 2, "Andhra Pradesh", "2024:15"],
+        ["2024-04-30", 1000, 1, "Andhra Pradesh", "2024:16"],
+        ["2024-04-30", 500, 2, "Andhra Pradesh", "2024:17"],
+        ["2024-04-30", 500, 1, "Andhra Pradesh", "2024:18"],
+        ["2024-04-30", 500, 1, "Andhra Pradesh", "2024:19"],
+        ["2024-04-30", 20, 1, "Andhra Pradesh", "2024:20"],
+        ["2024-05-31", 40, 1, "Himachal Pradesh", "2024:21"],
+        ["2024-05-31", 1000, 3, "Andhra Pradesh", "2024:22"],
+        ["2024-05-31", 1000, 3, "Andhra Pradesh", "2024:23"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:24"],
+        ["2024-05-31", 1000, 1, "Andhra Pradesh", "2024:25"],
+        ["2024-05-31", 40, 1, "Andhra Pradesh", "2024:26"],
+        ["2024-05-31", 1000, 2, "Andhra Pradesh", "2024:27"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:28"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:29"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:30"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:31"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:32"],
+        ["2024-05-31", 500, 1, "Andhra Pradesh", "2024:33"],
+        ["2024-05-31", 500, 2, "Manipur", "2024:34"],
+        ["2024-05-31", 500, 1, "Uttar Pradesh", "2024:35"],
+        ["2024-05-31", 100, 20, "Maharashtra", "2024:36"],
+        ["2024-05-31", 40, 2, "Madhya Pradesh", "2024:37"],
+        ["2024-06-30", 20, 1, "Uttar Pradesh", "2024:38"],
+        ["2024-06-30", 500, 1, "Karnataka", "2024:39"],
+        ["2024-06-30", 500, 1, "Karnataka", "2024:40"],
+        ["2024-06-30", 60, 1, "Madhya Pradesh", "2024:41"],
+        ["2024-06-30", 500, 1, "Andhra Pradesh", "2024:42"],
+        ["2024-06-30", 40, 1, "Jammu And Kashmir", "2024:43"],
+        ["2024-06-30", 500, 1, "Andhra Pradesh", "2024:44"],
+        ["2024-06-30", 500, 2, "Andhra Pradesh", "2024:45"],
+        ["2024-06-30", 500, 1, "Andhra Pradesh", "2024:46"],
+        ["2024-06-30", 1000, 3, "Andhra Pradesh", "2024:47"],
+        ["2024-06-30", 500, 2, "Telangana", "2024:48"],
+        ["2024-07-31", 500, 1, "Maharashtra", "2024:49"],
+        ["2024-07-31", 500, 1, "Maharashtra", "2024:50"],
+        ["2024-07-31", 100, 2, "Assam", "2024:51"],
+        ["2024-07-31", 500, 2, "Andhra Pradesh", "2024:52"],
+        ["2024-07-31", 1000, 1, "Telangana", "2024:53"],
+        ["2024-07-31", 1000, 1, "Karnataka", "2024:54"],
+        ["2024-07-31", 500, 1, "Karnataka", "2024:55"],
+        ["2024-07-31", 500, 1, "Andhra Pradesh", "2024:56"],
+        ["2024-07-31", 500, 1, "Maharashtra", "2024:57"],
+        ["2024-07-31", 500, 1, "Maharashtra", "2024:58"],
+        ["2024-07-31", 500, 1, "Andhra Pradesh", "2024:59"],
+        ["2024-08-31", 40, 1, "Telangana", "2024:60"],
+        ["2024-08-31", 1000, 1, "Maharashtra", "2024:61"],
+        ["2024-08-31", 40, 1, "Telangana", "2024:62"],
+        ["2024-08-31", 500, 1, "Maharashtra", "2024:64"],
+        ["2024-08-31", 500, 2, "Andhra Pradesh", "2024:66"],
+        ["2024-08-31", 500, 1, "Andhra Pradesh", "2024:67"],
+        ["2024-09-30", 500, 1, "Madhya Pradesh", "2024:68"],
+        ["2024-09-30", 1000, 1, "Andhra Pradesh", "2024:69"],
+        ["2024-09-30", 20, 1, "Rajasthan", "2024:70"],
+        ["2024-09-30", 20, 1, "Odisha", "2024:72"],
+        ["2024-09-30", 40, 1, "Assam", "2024:73"],
+        ["2024-09-30", 500, 2, "Karnataka", "2024:74"],
+        ["2024-09-30", 500, 1, "Andhra Pradesh", "2024:75"],
+        ["2024-10-31", 20, 1, "Karnataka", "2024:76"],
+        ["2024-10-31", 20, 1, "Andhra Pradesh", "2024:77"],
+        ["2024-10-31", 500, 1, "Andhra Pradesh", "2024:78"],
+        ["2024-10-31", 20, 1, "Gujarat", "2024:79"],
+        ["2024-10-31", 60, 1, "Bihar", "2024:80"],
+        ["2024-10-31", 500, 1, "Telangana", "2024:81"],
+        ["2024-10-31", 500, 2, "Maharashtra", "2024:82"],
+        ["2024-10-31", 500, 4, "Uttar Pradesh", "2024:83"],
+        ["2024-10-31", 100, 3, "Jammu And Kashmir", "2024:84"],
+        ["2024-10-31", 500, 2, "Maharashtra", "2024:85"],
+        ["2024-10-31", 1000, 2, "Maharashtra", "2024:86"],
+        ["2024-11-30", 40, 1, "Rajasthan", "2024:87"],
+        ["2024-11-30", 500, 1, "Madhya Pradesh", "2024:88"],
+        ["2024-11-30", 500, 1, "Karnataka", "2024:89"],
+        ["2024-11-30", 500, 1, "Telangana", "2024:90"],
+        ["2024-11-30", 20, 1, "Rajasthan", "2024:91"],
+        ["2024-11-30", 500, 1, "Maharashtra", "2024:93"],
+        ["2024-11-30", 40, 1, "Tamil Nadu", "2024:94"],
+        ["2024-11-30", 40, 1, "Tamil Nadu", "2024:95"],
+        ["2024-11-30", 40, 1, "Tamil Nadu", "2024:96"],
+        ["2024-11-30", 40, 1, "Tamil Nadu", "2024:97"],
+        ["2024-11-30", 40, 1, "Meghalaya", "2024:98"],
+        ["2024-12-31", 20, 1, "Uttar Pradesh", "2024:99"],
+        ["2024-12-31", 20, 1, "Tamil Nadu", "2024:100"],
+        ["2024-12-31", 500, 1, "Karnataka", "2024:101"],
+        ["2024-12-31", 20, 1, "Jammu And Kashmir", "2024:102"],
+        ["2024-12-31", 60, 1, "Uttar Pradesh", "2024:103"],
+        ["2024-12-31", 40, 1, "Andhra Pradesh", "2024:104"],
+        ["2024-12-31", 20, 2, "Jharkhand", "2024:105"],
+        ["2025-01-31", 500, 2, "Maharashtra", "2024:106"],
+        ["2025-01-31", 20, 1, "Arunachal Pradesh", "2024:107"],
+        ["2025-01-31", 500, 1, "Maharashtra", "2024:108"],
+        ["2025-01-31", 500, 1, "Maharashtra", "2024:109"],
+        ["2025-01-31", 500, 1, "Maharashtra", "2024:110"],
+        ["2025-01-31", 20, 1, "Maharashtra", "2024:111"],
+        ["2025-01-31", 20, 3, "Maharashtra", "2024:112"],
+        ["2025-01-31", 20, 1, "Maharashtra", "2024:113"],
+        ["2025-01-31", 500, 1, "Andhra Pradesh", "2024:114"],
+        ["2025-01-31", 100, 6, "Maharashtra", "2024:115"],
+        ["2025-01-31", 20, 1, "Andhra Pradesh", "2024:116"],
+        ["2025-01-31", 500, 1, "Madhya Pradesh", "2024:117"],
+        ["2025-01-31", 500, 1, "Gujarat", "2024:118"],
+        ["2025-01-31", 60, 1, "Rajasthan", "2024:119"],
+        ["2025-01-31", 500, 2, "Maharashtra", "2024:120"],
+        ["2025-02-28", 100, 10, "Jammu And Kashmir", "2024:121"],
+        ["2025-02-28", 500, 1, "Maharashtra", "2024:122"],
+        ["2025-02-28", 100, 6, "Maharashtra", "2024:123"],
+        ["2025-02-28", 500, 1, "Maharashtra", "2024:124"],
+        ["2025-02-28", 500, 1, "Maharashtra", "2024:125"],
+        ["2025-02-28", 500, 1, "Andhra Pradesh", "2024:126"],
+        ["2025-02-28", 500, 1, "Karnataka", "2024:127"],
+        ["2025-02-28", 500, 1, "Karnataka", "2024:128"],
+        ["2025-02-28", 100, 1, "Telangana", "2024:129"],
+        ["2025-02-28", 500, 2, "Gujarat", "2024:130"],
+        ["2025-02-28", 20, 1, "Andhra Pradesh", "2024:131"],
+        ["2025-02-28", 20, 1, "Haryana", "2024:132"],
+        ["2025-03-31", 20, 1, "Telangana", "2024:133"],
+        ["2025-03-31", 40, 3, "Uttar Pradesh", "2024:134"],
+        ["2025-03-31", 100, 1, "Uttar Pradesh", "2024:135"],
+        ["2025-03-31", 40, 1, "Bihar", "2024:136"],
+        ["2025-03-31", 40, 1, "Maharashtra", "2024:137"],
+        ["2025-03-31", 20, 1, "Andhra Pradesh", "2024:138"],
+        ["2025-03-31", 100, 1, "Maharashtra", "2024:139"],
+        ["2025-03-31", 20, 1, "Andhra Pradesh", "2024:140"],
+        ["2025-03-31", 60, 1, "Rajasthan", "2024:141"],
+        ["2025-03-31", 100, 1, "Gujarat", "2024:142"],
+        ["2025-03-31", 500, 1, "Andhra Pradesh", "2024:143"],
+        ["2025-03-31", 40, 1, "Odisha", "2024:144"],
+        ["2025-03-31", 500, 4, "Maharashtra", "2024:146"],
+        ["2025-03-31", 500, 1, "Maharashtra", "2024:147"],
+        ["2025-03-31", 500, 2, "Uttar Pradesh", "2024:148"],
+        ["2025-03-31", 20, 3, "Uttarakhand", "2024:149"],
+        ["2025-03-31", 500, 1, "Punjab", "2024:150"],
+        ["2025-03-31", 500, 1, "Madhya Pradesh", "2024:151"],
+        ["2025-03-31", 20, 1, "Karnataka", "2024:153"],
+        ["2025-03-31", 100, 1, "Karnataka", "2024:154"],
+        ["2025-03-31", 100, 1, "Gujarat", "2024:155"],
+        ["2025-03-31", 100, 1, "Gujarat", "2024:156"],
+        ["2025-03-31", 100, 1, "Meghalaya", "2024:157"],
+        ["2025-03-31", 100, 1, "Jharkhand", "2024:158"],
+        ["2025-03-31", 20, 1, "Telangana", "2024:159"],
+        ["2025-03-31", 500, 1, "Maharashtra", "2024:160"],
+        ["2025-03-31", 500, 1, "Maharashtra", "2024:161"],
+        ["2025-03-31", 500, 1, "Maharashtra", "2024:162"],
+        ["2025-03-31", 100, 5, "Gujarat", "2024:163"],
+        ["2025-03-31", 100, 5, "Gujarat", "2024:164"],
+        ["2025-03-31", 500, 1, "Maharashtra", "2024:165"],
+        ["2025-03-31", 500, 12, "Maharashtra", "2024:166"],
+        ["2025-03-31", 500, 6, "Maharashtra", "2024:167"],
+        ["2025-03-31", 500, 6, "Maharashtra", "2024:168"],
+        ["2025-03-31", 40, 1, "Bihar", "2024:169"],
+        ["2025-03-31", 20, 1, "Uttarakhand", "2024:170"],
+        ["2025-03-31", 20, 1, "Jharkhand", "2024:171"],
+        ["2025-03-31", 20, 1, "Odisha", "2024:172"],
+        ["2025-03-31", 500, 6, "Maharashtra", "2024:173"],
+        ["2025-03-31", 500, 3, "Maharashtra", "2024:174"],
+        ["2025-03-31", 500, 3, "Maharashtra", "2024:175"],
+        ["2025-03-31", 500, 2, "Andhra Pradesh", "2024:176"],
+        ["2025-03-31", 40, 1, "Uttar Pradesh", "2024:177"],
+        ["2025-03-31", 500, 6, "Rajasthan", "2024:178"],
+        ["2025-03-31", 500, 4, "Maharashtra", "2024:179"],
+        ["2025-03-31", 500, 2, "Maharashtra", "2024:180"],
+        ["2025-04-17", 40, 1, "Maharashtra", "2025:2"],
+        ["2025-04-24", 60, 1, "Andhra Pradesh", "2025:3"],
+        ["2025-04-28", 40, 1, "Telangana", "2025:4"],
+        ["2025-05-06", 20, 1, "Haryana", "2025:5"],
+        ["2025-05-06", 40, 1, "Haryana", "2025:6"],
+        ["2025-05-12", 500, 1, "Andhra Pradesh", "2025:7"],
+        ["2025-05-12", 500, 2, "Andhra Pradesh", "2025:8"],
+        ["2025-05-16", 40, 1, "Andhra Pradesh", "2025:9"],
+        ["2025-05-20", 100, 1, "Karnataka", "2025:10"],
+        ["2025-05-23", 500, 1, "Uttar Pradesh", "2025:11"],
+        ["2025-05-28", 80, 8, "Odisha", "2025:12"],
+        ["2025-06-02", 40, 1, "Andhra Pradesh", "2025:13"],
+        ["2025-06-04", 20, 1, "Uttar Pradesh", "2025:14"],
+        ["2025-06-05", 20, 2, "Odisha", "2025:15"],
+        ["2025-06-06", 20, 1, "Himachal Pradesh", "2025:16"],
+        ["2025-06-13", 20, 1, "Haryana", "2025:17"],
+        ["2025-06-14", 500, 1, "Uttarakhand", "2025:18"],
+        ["2025-06-23", 500, 1, "Andhra Pradesh", "2025:19"],
+        ["2025-06-25", 100, 1, "Maharashtra", "2025:20"],
+        ["2025-06-27", 60, 1, "Uttar Pradesh", "2025:21"],
+        ["2025-06-27", 500, 2, "Maharashtra", "2025:22"],
+        ["2025-06-28", 100, 15, "Jammu And Kashmir", "2025:23"],
+        ["2025-06-30", 500, 1, "Andhra Pradesh", "2025:24"],
+        ["2025-06-30", 20, 1, "Karnataka", "2025:25"],
+        ["2025-07-10", 40, 1, "Uttar Pradesh", "2025:26"],
+        ["2025-07-14", 20, 12, "Maharashtra", "2025:27"],
+        ["2025-07-16", 20, 1, "Tamil Nadu", "2025:28"],
+        ["2025-07-16", 20, 1, "Arunachal Pradesh", "2025:29"],
+        ["2025-07-19", 20, 1, "Gujarat", "2025:30"],
+        ["2025-07-22", 40, 1, "Madhya Pradesh", "2025:31"],
+        ["2025-07-22", 500, 1, "Maharashtra", "2025:32"],
+        ["2025-07-24", 100, 2, "Maharashtra", "2025:33"],
+        ["2025-07-25", 500, 3, "Maharashtra", "2025:34"],
+        ["2025-08-11", 20, 1, "Maharashtra", "2025:35"],
+        ["2025-08-21", 20, 1, "Haryana", "2025:36"],
+        ["2025-08-22", 100, 1, "Madhya Pradesh", "2025:37"],
+        ["2025-08-23", 100, 1, "Maharashtra", "2025:38"],
+        ["2025-08-23", 20, 1, "Uttar Pradesh", "2025:39"],
+        ["2025-08-25", 100, 1, "Uttar Pradesh", "2025:40"],
+        ["2025-08-29", 500, 1, "Maharashtra", "2025:41"],
+        ["2025-08-29", 500, 1, "Maharashtra", "2025:42"],
+        ["2025-08-30", 500, 5, "Maharashtra", "2025:43"],
+        ["2025-08-30", 80, 5, "Maharashtra", "2025:44"],
+        ["2025-09-04", 20, 1, "West Bengal", "2025:45"],
+        ["2025-09-11", 20, 2, "West Bengal", "2025:46"],
+        ["2025-09-17", 20, 1, "Telangana", "2025:47"],
+        ["2025-09-20", 500, 1, "Maharashtra", "2025:48"],
+        ["2025-09-23", 20, 1, "Madhya Pradesh", "2025:49"],
+        ["2025-09-24", 100, 1, "Maharashtra", "2025:50"],
+        ["2025-09-30", 500, 2, "Maharashtra", "2025:51"],
+        ["2025-09-30", 100, 3, "Odisha", "2025:52"],
+        ["2025-09-30", 500, 3, "Maharashtra", "2025:53"],
+        ["2025-09-30", 100, 4, "West Bengal", "2025:54"],
+        ["2025-09-30", 500, 1, "Maharashtra", "2025:55"],
+        ["2025-09-30", 500, 3, "Maharashtra", "2025:56"],
+        ["2025-10-04", 40, 1, "Telangana", "2025:57"],
+        ["2025-10-06", 20, 1, "Gujarat", "2025:58"],
+        ["2025-10-07", 500, 1, "Madhya Pradesh", "2025:59"],
+        ["2025-10-07", 60, 1, "Gujarat", "2025:60"],
+        ["2025-10-17", 20, 1, "Madhya Pradesh", "2025:61"],
+        ["2025-10-29", 20, 1, "Tamil Nadu", "2025:62"],
+        ["2025-10-31", 40, 3, "Gujarat", "2025:63"],
+        ["2025-10-31", 60, 1, "Maharashtra", "2025:64"],
+        ["2025-10-31", 500, 1, "Chhattisgarh", "2025:65"],
+        ["2025-10-31", 500, 2, "Odisha", "2025:66"],
+        ["2025-10-31", 100, 5, "Karnataka", "2025:67"],
+        ["2025-10-31", 20, 1, "Rajasthan", "2025:68"],
+        ["2025-10-31", 60, 1, "Maharashtra", "2025:69"],
+        ["2025-10-31", 500, 4, "Maharashtra", "2025:70"],
+        ["2025-10-31", 100, 1, "Rajasthan", "2025:71"],
+        ["2025-11-13", 20, 1, "Uttarakhand", "2025:72"],
+        ["2025-11-21", 20, 1, "Uttar Pradesh", "2025:73"],
+        ["2025-11-29", 20, 1, "Uttarakhand", "2025:74"],
+        ["2025-11-29", 40, 20, "Maharashtra", "2025:75"],
+        ["2025-11-29", 20, 1, "Assam", "2025:76"],
+        ["2025-11-29", 100, 6, "Rajasthan", "2025:77"],
+        ["2025-11-29", 500, 1, "Madhya Pradesh", "2025:78"],
+        ["2025-11-29", 40, 1, "Maharashtra", "2025:79"],
+        ["2025-11-29", 20, 1, "Maharashtra", "2025:80"],
+        ["2025-11-29", 500, 1, "Uttar Pradesh", "2025:81"],
+        ["2025-11-29", 500, 1, "Maharashtra", "2025:82"],
+        ["2025-11-29", 100, 1, "Maharashtra", "2025:83"],
+        ["2025-12-12", 500, 1, "Maharashtra", "2025:84"],
+        ["2025-12-19", 20, 1, "Gujarat", "2025:85"],
+        ["2025-12-19", 500, 1, "Maharashtra", "2025:86"],
+        ["2025-12-22", 40, 3, "Madhya Pradesh", "2025:87"],
+        ["2025-12-22", 100, 1, "Madhya Pradesh", "2025:88"],
+        ["2025-12-23", 20, 1, "Madhya Pradesh", "2025:89"],
+        ["2025-12-27", 500, 1, "Uttar Pradesh", "2025:90"],
+        ["2025-12-30", 500, 1, "Odisha", "2025:91"],
+        ["2025-12-30", 100, 1, "Odisha", "2025:92"],
+        ["2025-12-30", 60, 1, "Odisha", "2025:93"],
+        ["2025-12-30", 500, 3, "Maharashtra", "2025:94"],
+        ["2025-12-31", 500, 8, "Andhra Pradesh", "2025:95"],
+        ["2025-12-31", 100, 12, "Jammu And Kashmir", "2025:96"],
+        ["2025-12-31", 500, 1, "Jharkhand", "2025:97"],
+        ["2026-01-15", 500, 4, "Maharashtra", "2025:98"],
+        ["2026-01-19", 20, 1, "Andhra Pradesh", "2025:99"],
+        ["2026-01-19", 500, 1, "Uttar Pradesh", "2025:100"],
+        ["2026-01-19", 100, 1, "Maharashtra", "2025:101"],
+        ["2026-01-21", 500, 1, "Maharashtra", "2025:102"],
+        ["2026-01-22", 500, 1, "Uttar Pradesh", "2025:103"],
+        ["2026-01-27", 500, 1, "Bihar", "2025:104"],
+        ["2026-01-28", 500, 1, "Maharashtra", "2025:105"],
+        ["2026-01-28", 500, 1, "Maharashtra", "2025:106"],
+        ["2026-01-28", 500, 1, "Uttar Pradesh", "2025:107"],
+        ["2026-01-28", 40, 1, "Uttarakhand", "2025:108"],
+        ["2026-01-28", 20, 1, "Madhya Pradesh", "2025:109"],
+        ["2026-01-28", 500, 1, "Madhya Pradesh", "2025:110"],
+        ["2026-01-28", 40, 1, "Madhya Pradesh", "2025:111"],
+        ["2026-01-28", 20, 1, "Maharashtra", "2025:112"],
+        ["2026-01-29", 500, 1, "Maharashtra", "2025:113"],
+        ["2026-01-29", 500, 1, "Madhya Pradesh", "2025:114"],
+        ["2026-01-30", 500, 1, "Maharashtra", "2025:115"],
+        ["2026-01-31", 500, 1, "Maharashtra", "2025:116"],
+        ["2026-01-31", 500, 1, "Maharashtra", "2025:117"],
+        ["2026-01-31", 500, 1, "Tamil Nadu", "2025:118"],
+        ["2026-01-31", 500, 1, "Karnataka", "2025:119"],
+        ["2026-02-04", 60, 1, "Rajasthan", "2025:120"],
+        ["2026-02-18", 500, 1, "Maharashtra", "2025:121"],
+        ["2026-02-20", 40, 1, "Maharashtra", "2025:122"],
+        ["2026-02-20", 40, 1, "Maharashtra", "2025:123"],
+        ["2026-02-20", 20, 1, "Madhya Pradesh", "2025:124"],
+        ["2026-02-20", 20, 1, "Odisha", "2025:125"],
+        ["2026-02-20", 40, 1, "Maharashtra", "2025:126"],
+        ["2026-02-20", 40, 2, "Telangana", "2025:127"],
+        ["2026-02-20", 40, 1, "Uttar Pradesh", "2025:128"],
+        ["2026-02-20", 40, 1, "Bihar", "2025:129"],
+        ["2026-02-20", 20, 3, "Bihar", "2025:130"],
+        ["2026-02-23", 40, 1, "Odisha", "2025:131"],
+        ["2026-02-24", 500, 4, "Maharashtra", "2025:132"],
+        ["2026-02-26", 100, 13, "Gujarat", "2025:133"],
+        ["2026-02-26", 500, 20, "Maharashtra", "2025:134"],
+        ["2026-02-27", 20, 1, "Chhattisgarh", "2025:135"],
+        ["2026-02-27", 500, 1, "Madhya Pradesh", "2025:136"],
+        ["2026-02-27", 500, 1, "Chhattisgarh", "2025:137"],
+        ["2026-02-27", 500, 8, "Maharashtra", "2025:138"],
+        ["2026-02-27", 20, 1, "Gujarat", "2025:139"],
+        ["2026-02-28", 60, 1, "Maharashtra", "2025:140"],
+        ["2026-02-28", 40, 1, "Maharashtra", "2025:141"],
+        ["2026-02-28", 500, 1, "Karnataka", "2025:142"],
+        ["2026-02-28", 500, 2, "Maharashtra", "2025:143"],
+        ["2026-02-28", 500, 1, "Madhya Pradesh", "2025:144"],
+        ["2026-02-28", 500, 1, "Maharashtra", "2025:145"],
+        ["2026-03-03", 20, 1, "Karnataka", "2025:146"],
+        ["2026-03-03", 40, 1, "Maharashtra", "2025:147"],
+        ["2026-03-05", 500, 2, "Madhya Pradesh", "2025:148"],
+        ["2026-03-05", 500, 4, "Maharashtra", "2025:149"],
+        ["2026-03-09", 20, 1, "Odisha", "2025:150"],
+        ["2026-03-09", 1000, 1, "Gujarat", "2025:151"],
+        ["2026-03-10", 100, 4, "Uttar Pradesh", "2025:152"],
+        ["2026-03-10", 500, 1, "Maharashtra", "2025:153"],
+        ["2026-03-10", 20, 1, "Gujarat", "2025:154"],
+        ["2026-03-10", 500, 1, "Madhya Pradesh", "2025:155"],
+        ["2026-03-11", 100, 2, "Maharashtra", "2025:156"],
+        ["2026-03-11", 100, 2, "Maharashtra", "2025:157"],
+        ["2026-03-13", 20, 1, "Gujarat", "2025:158"],
+        ["2026-03-13", 500, 1, "Maharashtra", "2025:159"],
+        ["2026-03-14", 20, 1, "Maharashtra", "2025:160"],
+        ["2026-03-17", 100, 1, "Uttar Pradesh", "2025:161"],
+        ["2026-03-17", 20, 2, "Uttar Pradesh", "2025:162"],
+        ["2026-03-18", 100, 20, "Uttar Pradesh", "2025:163"],
+        ["2026-03-18", 100, 5, "Uttar Pradesh", "2025:164"],
+        ["2026-03-18", 500, 2, "Maharashtra", "2025:165"],
+        ["2026-03-18", 500, 1, "Rajasthan", "2025:166"],
+        ["2026-03-18", 20, 1, "Tamil Nadu", "2025:167"],
+        ["2026-03-18", 500, 1, "Maharashtra", "2025:168"],
+        ["2026-03-20", 100, 1, "Uttar Pradesh", "2025:169"],
+        ["2026-03-21", 100, 1, "Maharashtra", "2025:170"],
+        ["2026-03-21", 500, 1, "Maharashtra", "2025:171"],
+        ["2026-03-21", 20, 1, "Maharashtra", "2025:172"],
+        ["2026-03-23", 40, 1, "West Bengal", "2025:173"],
+        ["2026-03-23", 500, 1, "Maharashtra", "2025:174"],
+        ["2026-03-24", 100, 16, "Uttar Pradesh", "2025:175"],
+        ["2026-03-24", 40, 60, "Maharashtra", "2025:176"],
+        ["2026-03-24", 100, 1, "Telangana", "2025:177"],
+        ["2026-03-24", 500, 1, "Karnataka", "2025:178"],
+        ["2026-03-24", 500, 1, "Andhra Pradesh", "2025:179"],
+        ["2026-03-24", 100, 1, "Jharkhand", "2025:180"],
+        ["2026-03-25", 20, 1, "Meghalaya", "2025:181"],
+        ["2026-03-25", 40, 2, "Meghalaya", "2025:182"],
+        ["2026-03-25", 60, 1, "Meghalaya", "2025:183"],
+        ["2026-03-27", 500, 3, "Maharashtra", "2025:184"],
+        ["2026-03-27", 40, 1, "Karnataka", "2025:185"],
+        ["2026-03-27", 60, 1, "Karnataka", "2025:186"],
+        ["2026-03-27", 60, 1, "Maharashtra", "2025:187"],
+        ["2026-03-27", 500, 2, "Maharashtra", "2025:188"],
+        ["2026-03-27", 60, 1, "Maharashtra", "2025:189"],
+        ["2026-03-27", 500, 1, "Tripura", "2025:190"],
+        ["2026-03-27", 500, 1, "Tripura", "2025:191"],
+        ["2026-03-28", 100, 1, "Maharashtra", "2025:192"],
+        ["2026-03-28", 100, 1, "Maharashtra", "2025:193"],
+        ["2026-03-28", 100, 1, "Maharashtra", "2025:194"],
+        ["2026-03-28", 100, 1, "Maharashtra", "2025:195"],
+        ["2026-03-28", 100, 1, "Maharashtra", "2025:196"],
+        ["2026-03-30", 20, 1, "Odisha", "2025:197"],
+        ["2026-03-30", 20, 1, "Andhra Pradesh", "2025:198"],
+        ["2026-03-30", 500, 1, "Uttar Pradesh", "2025:199"],
+        ["2026-03-30", 60, 1, "Karnataka", "2025:200"],
+        ["2026-03-30", 500, 8, "Maharashtra", "2025:201"],
+        ["2026-03-30", 500, 3, "Maharashtra", "2025:202"],
+        ["2026-03-30", 100, 3, "Maharashtra", "2025:203"],
+        ["2026-03-30", 60, 2, "Maharashtra", "2025:204"],
+        ["2026-03-30", 500, 1, "Maharashtra", "2025:205"],
+        ["2026-03-30", 500, 1, "Maharashtra", "2025:206"],
+        ["2026-03-31", 20, 20, "Gujarat", "2025:207"],
+        ["2026-03-31", 500, 1, "Madhya Pradesh", "2025:208"],
+        ["2026-03-31", 500, 10, "Maharashtra", "2025:209"],
+        ["2026-03-31", 500, 5, "Maharashtra", "2025:210"],
+        ["2026-03-31", 500, 3, "Maharashtra", "2025:211"],
+        ["2026-03-31", 40, 60, "Maharashtra", "2025:212"],
+        ["2026-03-31", 500, 2, "Andhra Pradesh", "2025:213"],
+        ["2026-03-31", 500, 3, "Andhra Pradesh", "2025:214"],
+        ["2026-03-31", 500, 11, "Madhya Pradesh", "2025:215"],
+        ["2026-03-31", 500, 1, "Maharashtra", "2025:216"],
+        ["2026-03-31", 1000, 3, "Uttarakhand", "2025:217"],
+        ["2026-03-31", 500, 1, "Madhya Pradesh", "2025:218"],
+        ["2026-03-31", 500, 1, "Maharashtra", "2025:219"],
+        ["2026-03-31", 500, 1, "Chhattisgarh", "2025:220"],
+        ["2022-07-01", 40, 1, "Gujarat"],
+        ["2022-07-01", 5, 1, "Karnataka"],
+        ["2022-07-01", 20, 4, "Manipur"],
+        ["2022-07-01", 20, 1, "Tamil Nadu"],
+        ["2022-07-01", 100, 21, "Odisha"],
+        ["2022-07-01", 20, 1, "Uttar Pradesh"],
+        ["2022-07-01", 20, 1, "Jharkhand"],
+        ["2022-07-01", 100, 14, "Andhra Pradesh"],
+        ["2022-08-01", 80, 1, "Maharashtra"],
+        ["2022-08-01", 5, 1, "Goa"],
+        ["2022-08-01", 40, 1, "Rajasthan"],
+        ["2022-08-01", 20, 2, "Andhra Pradesh"],
+        ["2022-08-01", 100, 7, "Andhra Pradesh"],
+        ["2022-08-01", 100, 14, "Telangana"],
+        ["2022-09-01", 5, 1, "Madhya Pradesh"],
+        ["2022-09-01", 5, 1, "Jammu and Kashmir"],
+        ["2022-09-01", 20, 1, "Haryana"],
+        ["2022-09-01", 40, 2, "Andhra Pradesh"],
+        ["2022-09-01", 40, 1, "Chhattisgarh"],
+        ["2022-09-01", 20, 1, "Uttar Pradesh"],
+        ["2022-09-01", 20, 1, "Bihar"],
+        ["2022-09-01", 5, 1, "Arunachal Pradesh"],
+        ["2022-09-01", 5, 1, "Uttarakhand"],
+        ["2022-10-01", 5, 2, "Maharashtra"],
+        ["2022-10-01", 20, 1, "Karnataka"],
+        ["2022-10-01", 20, 1, "Maharashtra"],
+        ["2022-11-01", 20, 2, "Maharashtra"],
+        ["2022-11-01", 40, 1, "Maharashtra"],
+        ["2022-11-01", 20, 1, "Punjab"],
+        ["2022-11-01", 20, 1, "Uttarakhand"],
+        ["2022-11-01", 40, 1, "Madhya Pradesh"],
+        ["2022-11-01", 5, 1, "Maharashtra"],
+        ["2022-11-01", 20, 2, "Bihar"],
+        ["2022-11-01", 20, 3, "Tamil Nadu"],
+        ["2022-11-01", 5, 1, "Madhya Pradesh"],
+        ["2022-11-01", 20, 1, "Rajasthan"],
+        ["2022-11-01", 20, 1, "Haryana"],
+        ["2022-11-01", 5, 1, "Delhi"],
+        ["2022-12-01", 20, 4, "Manipur"],
+        ["2022-12-01", 20, 4, "Maharashtra"],
+        ["2022-12-01", 20, 1, "Telangana"],
+        ["2022-12-01", 20, 1, "Punjab"],
+        ["2022-12-01", 40, 2, "Assam"],
+        ["2022-12-01", 20, 1, "Goa"],
+        ["2022-12-01", 40, 1, "Andhra Pradesh"],
+        ["2022-12-01", 20, 1, "West Bengal"],
+        ["2022-12-01", 40, 1, "Maharashtra"],
+        ["2022-12-01", 100, 1, "Madhya Pradesh"],
+        ["2022-12-01", 20, 1, "Uttarakhand"],
+        ["2023-01-01", 40, 1, "Maharashtra"],
+        ["2023-01-01", 5, 1, "West Bengal"],
+        ["2023-01-01", 60, 1, "Maharashtra"],
+        ["2023-01-01", 5, 1, "Maharashtra"],
+        ["2023-01-01", 20, 2, "Rajasthan"],
+        ["2023-01-01", 20, 2, "Maharashtra"],
+        ["2023-01-01", 20, 1, "Unknown"],
+        ["2023-01-01", 100, 5, "Maharashtra"],
+        ["2023-01-01", 20, 1, "Assam"],
+        ["2023-01-01", 20, 2, "Uttarakhand"],
+        ["2023-01-01", 5, 2, "Tamil Nadu"],
+        ["2023-01-01", 20, 1, "West Bengal"],
+        ["2023-02-01", 100, 1, "Maharashtra"],
+        ["2023-02-01", 5, 2, "Karnataka"],
+        ["2023-02-01", 20, 2, "Maharashtra"],
+        ["2023-02-01", 20, 1, "Himachal Pradesh"],
+        ["2023-02-01", 5, 1, "Gujarat"],
+        ["2023-02-01", 20, 2, "Uttar Pradesh"],
+        ["2023-02-01", 100, 6, "Telangana"],
+        ["2023-02-01", 5, 1, "Himachal Pradesh"],
+        ["2023-02-01", 20, 1, "Madhya Pradesh"],
+        ["2023-02-01", 20, 1, "Haryana"],
+        ["2023-03-01", 40, 16, "Telangana"],
+        ["2023-03-01", 20, 1, "Uttarakhand"],
+        ["2023-03-01", 20, 1, "Karnataka"],
+        ["2023-03-01", 40, 1, "Uttar Pradesh"],
+        ["2023-03-01", 5, 2, "Karnataka"],
+        ["2023-03-01", 60, 1, "Uttar Pradesh"],
+        ["2023-03-01", 20, 6, "Tamil Nadu"],
+        ["2023-03-01", 40, 2, "Tamil Nadu"],
+        ["2023-03-01", 80, 1, "Madhya Pradesh"],
+        ["2023-03-01", 20, 50, "Jharkhand"],
+        ["2023-08-19", 20, 14, "Unknown"],
+        ["2023-08-26", 20, 1, "Unknown"],
+        ["2023-08-29", 20, 7, "Unknown"],
+        ["2023-09-09", 20, 10, "Unknown"],
+        ["2023-09-11", 20, 7, "Unknown"],
+        ["2023-09-12", 20, 13, "Unknown"],
+        ["2023-09-14", 20, 1, "Unknown"],
+        ["2023-09-15", 20, 1, "Unknown"],
+        ["2023-09-21", 20, 8, "Unknown"],
+        ["2023-09-28", 20, 1, "Unknown"],
+        ["2023-09-29", 20, 2, "Unknown"],
+        ["2023-10-03", 20, 7, "Unknown"],
+        ["2023-10-07", 20, 53, "Unknown"],
+        ["2023-10-09", 20, 1, "Unknown"],
+        ["2023-10-10", 20, 35, "Unknown"],
+        ["2023-10-11", 20, 8, "Unknown"],
+        ["2023-10-12", 20, 36, "Unknown"],
+        ["2023-10-13", 20, 65, "Unknown"],
+        ["2023-10-14", 20, 1, "Unknown"],
+        ["2023-10-18", 20, 3, "Unknown"],
+        ["2023-10-19", 20, 12, "Unknown"],
+        ["2023-10-20", 20, 17, "Unknown"],
+        ["2023-10-23", 20, 28, "Unknown"],
+        ["2023-10-26", 20, 54, "Unknown"],
+        ["2023-10-28", 20, 5, "Unknown"],
+        ["2023-10-30", 20, 8, "Unknown"],
+        ["2023-10-31", 20, 1, "Unknown"],
+        ["2023-11-08", 20, 1, "Unknown"],
+        ["2023-11-24", 20, 28, "Unknown"],
+        ["2023-11-28", 20, 24, "Unknown"],
+        ["2023-11-29", 20, 38, "Unknown"],
+        ["2023-11-30", 20, 56, "Unknown"],
+        ["2023-12-01", 20, 17, "Unknown"],
+        ["2023-12-04", 20, 2, "Unknown"],
+        ["2023-12-07", 20, 11, "Unknown"],
+        ["2023-12-08", 20, 38, "Unknown"],
+        ["2023-12-12", 20, 83, "Unknown"],
+        ["2023-12-16", 20, 9, "Unknown"],
+        ["2023-12-19", 20, 1, "Unknown"],
+        ["2023-12-23", 20, 8, "Unknown"],
+        ["2023-12-27", 20, 6, "Unknown"],
+        ["2023-12-29", 20, 105, "Unknown"],
+        ["2023-12-30", 20, 44, "Unknown"],
+        ["2024-01-04", 20, 1, "Unknown"],
+        ["2024-01-05", 20, 25, "Unknown"],
+        ["2024-01-08", 20, 8, "Unknown"],
+        ["2024-01-12", 20, 3, "Unknown"],
+        ["2024-01-16", 20, 8, "Unknown"],
+        ["2024-01-18", 20, 9, "Unknown"],
+        ["2024-01-20", 20, 18, "Unknown"],
+        ["2024-01-24", 20, 16, "Unknown"],
+        ["2024-01-31", 20, 12, "Unknown"],
+        ["2024-02-01", 20, 1, "Unknown"],
+        ["2024-02-02", 20, 2, "Unknown"],
+        ["2024-02-07", 20, 16, "Unknown"],
+        ["2024-02-08", 20, 8, "Unknown"],
+        ["2024-02-09", 20, 7, "Unknown"],
+        ["2024-02-10", 20, 27, "Unknown"],
+        ["2024-02-12", 20, 15, "Unknown"],
+        ["2024-02-13", 20, 2, "Unknown"],
+        ["2024-02-15", 20, 2, "Unknown"],
+        ["2024-02-16", 20, 2, "Unknown"],
+        ["2024-02-17", 20, 2, "Unknown"],
+        ["2024-02-20", 20, 6, "Unknown"],
+        ["2024-02-22", 20, 25, "Unknown"],
+        ["2024-02-23", 20, 21, "Unknown"],
+        ["2024-02-24", 20, 7, "Unknown"],
+        ["2024-02-26", 20, 50, "Unknown"],
+        ["2024-02-27", 20, 26, "Unknown"],
+        ["2024-02-28", 20, 92, "Unknown"],
+        ["2024-02-29", 20, 340, "Unknown"],
+        ["2024-03-05", 20, 1, "Unknown"],
+        ["2024-03-06", 20, 20, "Unknown"],
+        ["2024-03-13", 20, 6, "Unknown"],
+        ["2024-03-18", 20, 15, "Unknown"],
+        ["2024-03-22", 20, 5, "Unknown"],
+        ["2024-03-23", 20, 27, "Unknown"],
+        ["2024-03-25", 20, 149, "Unknown"],
+        ["2024-03-26", 20, 147, "Unknown"],
+        ["2024-03-27", 20, 224, "Unknown"],
+        ["2024-03-28", 20, 250, "Unknown"],
+        ["2024-03-29", 20, 78, "Unknown"]
+      ],
+
+      // month, indicator, value — reported through the Impact MIS
+      social: [
+        ["2025-04-01", "Standard dryer units", 12],
+        ["2025-05-01", "Standard dryer units", 79],
+        ["2025-06-01", "Standard dryer units", 185],
+        ["2025-07-01", "Standard dryer units", 114],
+        ["2025-08-01", "Standard dryer units", 114],
+        ["2025-09-01", "Standard dryer units", 181],
+        ["2025-10-01", "Standard dryer units", 161],
+        ["2025-11-01", "Standard dryer units", 122],
+        ["2025-12-01", "Standard dryer units", 306],
+        ["2026-01-01", "Standard dryer units", 206],
+        ["2026-02-01", "Standard dryer units", 499],
+        ["2026-03-01", "Standard dryer units", 1715],
+        ["2025-04-01", "Entrepreneur engagements", 5],
+        ["2025-05-01", "Entrepreneur engagements", 15],
+        ["2025-06-01", "Entrepreneur engagements", 46],
+        ["2025-07-01", "Entrepreneur engagements", 28],
+        ["2025-08-01", "Entrepreneur engagements", 33],
+        ["2025-09-01", "Entrepreneur engagements", 35],
+        ["2025-10-01", "Entrepreneur engagements", 32],
+        ["2025-11-01", "Entrepreneur engagements", 57],
+        ["2025-12-01", "Entrepreneur engagements", 57],
+        ["2026-01-01", "Entrepreneur engagements", 42],
+        ["2026-02-01", "Entrepreneur engagements", 62],
+        ["2026-03-01", "Entrepreneur engagements", 332],
+        ["2025-04-01", "Male entrepreneur engagements", 2],
+        ["2025-05-01", "Male entrepreneur engagements", 3],
+        ["2025-06-01", "Male entrepreneur engagements", 22],
+        ["2025-07-01", "Male entrepreneur engagements", 14],
+        ["2025-08-01", "Male entrepreneur engagements", 24],
+        ["2025-09-01", "Male entrepreneur engagements", 14],
+        ["2025-10-01", "Male entrepreneur engagements", 15],
+        ["2025-11-01", "Male entrepreneur engagements", 40],
+        ["2025-12-01", "Male entrepreneur engagements", 35],
+        ["2026-01-01", "Male entrepreneur engagements", 29],
+        ["2026-02-01", "Male entrepreneur engagements", 34],
+        ["2026-03-01", "Male entrepreneur engagements", 117],
+        ["2025-04-01", "Women entrepreneur engagements", 3],
+        ["2025-05-01", "Women entrepreneur engagements", 12],
+        ["2025-06-01", "Women entrepreneur engagements", 24],
+        ["2025-07-01", "Women entrepreneur engagements", 14],
+        ["2025-08-01", "Women entrepreneur engagements", 9],
+        ["2025-09-01", "Women entrepreneur engagements", 21],
+        ["2025-10-01", "Women entrepreneur engagements", 17],
+        ["2025-11-01", "Women entrepreneur engagements", 17],
+        ["2025-12-01", "Women entrepreneur engagements", 22],
+        ["2026-01-01", "Women entrepreneur engagements", 13],
+        ["2026-02-01", "Women entrepreneur engagements", 28],
+        ["2026-03-01", "Women entrepreneur engagements", 215],
+        ["2025-04-01", "Smallholder entrepreneur engagements", 5],
+        ["2025-05-01", "Smallholder entrepreneur engagements", 8],
+        ["2025-06-01", "Smallholder entrepreneur engagements", 24],
+        ["2025-07-01", "Smallholder entrepreneur engagements", 20],
+        ["2025-08-01", "Smallholder entrepreneur engagements", 22],
+        ["2025-09-01", "Smallholder entrepreneur engagements", 29],
+        ["2025-10-01", "Smallholder entrepreneur engagements", 27],
+        ["2025-11-01", "Smallholder entrepreneur engagements", 45],
+        ["2025-12-01", "Smallholder entrepreneur engagements", 51],
+        ["2026-01-01", "Smallholder entrepreneur engagements", 27],
+        ["2026-02-01", "Smallholder entrepreneur engagements", 55],
+        ["2026-03-01", "Smallholder entrepreneur engagements", 275],
+        ["2025-04-01", "Direct jobs reported", 3],
+        ["2025-05-01", "Direct jobs reported", 8],
+        ["2025-06-01", "Direct jobs reported", 18],
+        ["2025-07-01", "Direct jobs reported", 6],
+        ["2025-08-01", "Direct jobs reported", 25],
+        ["2025-09-01", "Direct jobs reported", 46],
+        ["2025-10-01", "Direct jobs reported", 42],
+        ["2025-11-01", "Direct jobs reported", 23],
+        ["2025-12-01", "Direct jobs reported", 53],
+        ["2026-01-01", "Direct jobs reported", 37],
+        ["2026-02-01", "Direct jobs reported", 47],
+        ["2026-03-01", "Direct jobs reported", 214],
+        ["2025-04-01", "Male direct jobs", 0],
+        ["2025-05-01", "Male direct jobs", 1],
+        ["2025-06-01", "Male direct jobs", 16],
+        ["2025-07-01", "Male direct jobs", 1],
+        ["2025-08-01", "Male direct jobs", 5],
+        ["2025-09-01", "Male direct jobs", 13],
+        ["2025-10-01", "Male direct jobs", 12],
+        ["2025-11-01", "Male direct jobs", 8],
+        ["2025-12-01", "Male direct jobs", 14],
+        ["2026-01-01", "Male direct jobs", 18],
+        ["2026-02-01", "Male direct jobs", 13],
+        ["2026-03-01", "Male direct jobs", 58],
+        ["2025-04-01", "Women direct jobs", 3],
+        ["2025-05-01", "Women direct jobs", 7],
+        ["2025-06-01", "Women direct jobs", 2],
+        ["2025-07-01", "Women direct jobs", 5],
+        ["2025-08-01", "Women direct jobs", 20],
+        ["2025-09-01", "Women direct jobs", 33],
+        ["2025-10-01", "Women direct jobs", 30],
+        ["2025-11-01", "Women direct jobs", 15],
+        ["2025-12-01", "Women direct jobs", 39],
+        ["2026-01-01", "Women direct jobs", 19],
+        ["2026-02-01", "Women direct jobs", 34],
+        ["2026-03-01", "Women direct jobs", 156],
+        ["2025-04-01", "Payroll headcount", 55],
+        ["2025-05-01", "Payroll headcount", 55],
+        ["2025-06-01", "Payroll headcount", 56],
+        ["2025-07-01", "Payroll headcount", 56],
+        ["2025-08-01", "Payroll headcount", 58],
+        ["2025-09-01", "Payroll headcount", 60],
+        ["2025-10-01", "Payroll headcount", 60],
+        ["2025-11-01", "Payroll headcount", 60],
+        ["2025-12-01", "Payroll headcount", 60],
+        ["2026-01-01", "Payroll headcount", 60],
+        ["2026-02-01", "Payroll headcount", 60],
+        ["2026-03-01", "Payroll headcount", 60],
+        ["2025-04-01", "Male payroll headcount", 39],
+        ["2025-05-01", "Male payroll headcount", 39],
+        ["2025-06-01", "Male payroll headcount", 40],
+        ["2025-07-01", "Male payroll headcount", 40],
+        ["2025-08-01", "Male payroll headcount", 39],
+        ["2025-09-01", "Male payroll headcount", 40],
+        ["2025-10-01", "Male payroll headcount", 40],
+        ["2025-11-01", "Male payroll headcount", 40],
+        ["2025-12-01", "Male payroll headcount", 40],
+        ["2026-01-01", "Male payroll headcount", 40],
+        ["2026-02-01", "Male payroll headcount", 40],
+        ["2026-03-01", "Male payroll headcount", 40],
+        ["2025-04-01", "Female payroll headcount", 16],
+        ["2025-05-01", "Female payroll headcount", 16],
+        ["2025-06-01", "Female payroll headcount", 16],
+        ["2025-07-01", "Female payroll headcount", 16],
+        ["2025-08-01", "Female payroll headcount", 19],
+        ["2025-09-01", "Female payroll headcount", 20],
+        ["2025-10-01", "Female payroll headcount", 20],
+        ["2025-11-01", "Female payroll headcount", 20],
+        ["2025-12-01", "Female payroll headcount", 20],
+        ["2026-01-01", "Female payroll headcount", 20],
+        ["2026-02-01", "Female payroll headcount", 20],
+        ["2026-03-01", "Female payroll headcount", 20],
+        ["2025-04-01", "Contract payroll headcount", 28],
+        ["2025-05-01", "Contract payroll headcount", 22],
+        ["2025-06-01", "Contract payroll headcount", 26],
+        ["2025-07-01", "Contract payroll headcount", 30],
+        ["2025-08-01", "Contract payroll headcount", 20],
+        ["2025-09-01", "Contract payroll headcount", 18],
+        ["2025-10-01", "Contract payroll headcount", 18],
+        ["2025-11-01", "Contract payroll headcount", 18],
+        ["2025-12-01", "Contract payroll headcount", 18],
+        ["2026-01-01", "Contract payroll headcount", 18],
+        ["2026-02-01", "Contract payroll headcount", 18],
+        ["2026-03-01", "Contract payroll headcount", 18],
+        ["2025-04-01", "FPO/VLE engagements", 18],
+        ["2025-05-01", "FPO/VLE engagements", 13],
+        ["2025-06-01", "FPO/VLE engagements", 12],
+        ["2025-07-01", "FPO/VLE engagements", 10],
+        ["2025-08-01", "FPO/VLE engagements", 5],
+        ["2025-09-01", "FPO/VLE engagements", 1],
+        ["2025-10-01", "FPO/VLE engagements", 2],
+        ["2025-11-01", "FPO/VLE engagements", 1],
+        ["2025-12-01", "FPO/VLE engagements", 9],
+        ["2026-01-01", "FPO/VLE engagements", 5],
+        ["2026-02-01", "FPO/VLE engagements", 8],
+        ["2026-03-01", "FPO/VLE engagements", 26],
+        ["2025-04-01", "Small and marginal farmers (estimated)", 186],
+        ["2025-05-01", "Small and marginal farmers (estimated)", 85],
+        ["2025-06-01", "Small and marginal farmers (estimated)", 107],
+        ["2025-07-01", "Small and marginal farmers (estimated)", 82],
+        ["2025-08-01", "Small and marginal farmers (estimated)", 3],
+        ["2025-09-01", "Small and marginal farmers (estimated)", 1],
+        ["2025-10-01", "Small and marginal farmers (estimated)", 1],
+        ["2025-11-01", "Small and marginal farmers (estimated)", 1],
+        ["2025-12-01", "Small and marginal farmers (estimated)", 9],
+        ["2026-01-01", "Small and marginal farmers (estimated)", 85],
+        ["2026-02-01", "Small and marginal farmers (estimated)", 80],
+        ["2026-03-01", "Small and marginal farmers (estimated)", 250],
+        ["2025-04-01", "Reported food loss kg", 1440],
+        ["2025-05-01", "Reported food loss kg", 9480],
+        ["2025-06-01", "Reported food loss kg", 22200],
+        ["2025-07-01", "Reported food loss kg", 13680],
+        ["2025-08-01", "Reported food loss kg", 13680],
+        ["2025-09-01", "Reported food loss kg", 21720],
+        ["2025-10-01", "Reported food loss kg", 19320],
+        ["2025-11-01", "Reported food loss kg", 14640],
+        ["2025-12-01", "Reported food loss kg", 36720],
+        ["2026-01-01", "Reported food loss kg", 24720],
+        ["2026-02-01", "Reported food loss kg", 59880],
+        ["2026-03-01", "Reported food loss kg", 205800],
+        ["2025-04-01", "Reported GHG kg", 52800],
+        ["2025-05-01", "Reported GHG kg", 20856],
+        ["2025-06-01", "Reported GHG kg", 269808],
+        ["2025-07-01", "Reported GHG kg", 30096],
+        ["2025-08-01", "Reported GHG kg", 30096.000000000004],
+        ["2025-09-01", "Reported GHG kg", 47784.00000000001],
+        ["2025-10-01", "Reported GHG kg", 42504],
+        ["2025-11-01", "Reported GHG kg", 32208.000000000004],
+        ["2025-12-01", "Reported GHG kg", 80784],
+        ["2026-01-01", "Reported GHG kg", 54384.00000000001],
+        ["2026-02-01", "Reported GHG kg", 131736],
+        ["2026-03-01", "Reported GHG kg", 452760.00000000006],
+        ["2026-04-01", "Standard dryer units", 122],
+        ["2026-05-01", "Standard dryer units", 127],
+        ["2026-06-01", "Standard dryer units", 156],
+        ["2026-07-01", "Standard dryer units", 106],
+        ["2026-08-01", "Standard dryer units", 80],
+        ["2026-09-01", "Standard dryer units", 255],
+        ["2026-04-01", "Entrepreneur engagements", 16],
+        ["2026-05-01", "Entrepreneur engagements", 15],
+        ["2026-06-01", "Entrepreneur engagements", 25],
+        ["2026-07-01", "Entrepreneur engagements", 14],
+        ["2026-08-01", "Entrepreneur engagements", 14],
+        ["2026-09-01", "Entrepreneur engagements", 37],
+        ["2026-04-01", "Male entrepreneur engagements", 11],
+        ["2026-05-01", "Male entrepreneur engagements", 5],
+        ["2026-06-01", "Male entrepreneur engagements", 23],
+        ["2026-07-01", "Male entrepreneur engagements", 4],
+        ["2026-08-01", "Male entrepreneur engagements", 4],
+        ["2026-09-01", "Male entrepreneur engagements", 18],
+        ["2026-04-01", "Women entrepreneur engagements", 5],
+        ["2026-05-01", "Women entrepreneur engagements", 10],
+        ["2026-06-01", "Women entrepreneur engagements", 2],
+        ["2026-07-01", "Women entrepreneur engagements", 10],
+        ["2026-08-01", "Women entrepreneur engagements", 10],
+        ["2026-09-01", "Women entrepreneur engagements", 19],
+        ["2026-04-01", "Smallholder entrepreneur engagements", 16],
+        ["2026-05-01", "Smallholder entrepreneur engagements", 15],
+        ["2026-06-01", "Smallholder entrepreneur engagements", 23],
+        ["2026-07-01", "Smallholder entrepreneur engagements", 14],
+        ["2026-08-01", "Smallholder entrepreneur engagements", 14],
+        ["2026-09-01", "Smallholder entrepreneur engagements", 31],
+        ["2026-04-01", "Direct jobs reported", 33],
+        ["2026-05-01", "Direct jobs reported", 15],
+        ["2026-06-01", "Direct jobs reported", 35],
+        ["2026-07-01", "Direct jobs reported", 29],
+        ["2026-08-01", "Direct jobs reported", 31],
+        ["2026-09-01", "Direct jobs reported", 65],
+        ["2026-04-01", "Male direct jobs", 25],
+        ["2026-05-01", "Male direct jobs", 5],
+        ["2026-06-01", "Male direct jobs", 25],
+        ["2026-07-01", "Male direct jobs", 8],
+        ["2026-08-01", "Male direct jobs", 6],
+        ["2026-09-01", "Male direct jobs", 12],
+        ["2026-04-01", "Women direct jobs", 8],
+        ["2026-05-01", "Women direct jobs", 10],
+        ["2026-06-01", "Women direct jobs", 10],
+        ["2026-07-01", "Women direct jobs", 21],
+        ["2026-08-01", "Women direct jobs", 25],
+        ["2026-09-01", "Women direct jobs", 53],
+        ["2026-04-01", "Payroll headcount", 65],
+        ["2026-05-01", "Payroll headcount", 65],
+        ["2026-06-01", "Payroll headcount", 65],
+        ["2026-07-01", "Payroll headcount", 68],
+        ["2026-08-01", "Payroll headcount", 68],
+        ["2026-09-01", "Payroll headcount", 68],
+        ["2026-04-01", "Male payroll headcount", 43],
+        ["2026-05-01", "Male payroll headcount", 43],
+        ["2026-06-01", "Male payroll headcount", 43],
+        ["2026-07-01", "Male payroll headcount", 44],
+        ["2026-08-01", "Male payroll headcount", 44],
+        ["2026-09-01", "Male payroll headcount", 44],
+        ["2026-04-01", "Female payroll headcount", 22],
+        ["2026-05-01", "Female payroll headcount", 22],
+        ["2026-06-01", "Female payroll headcount", 22],
+        ["2026-07-01", "Female payroll headcount", 24],
+        ["2026-08-01", "Female payroll headcount", 24],
+        ["2026-09-01", "Female payroll headcount", 24],
+        ["2026-04-01", "Contract payroll headcount", 20],
+        ["2026-05-01", "Contract payroll headcount", 23],
+        ["2026-06-01", "Contract payroll headcount", 15],
+        ["2026-07-01", "Contract payroll headcount", 15],
+        ["2026-08-01", "Contract payroll headcount", 15],
+        ["2026-09-01", "Contract payroll headcount", 15],
+        ["2026-04-01", "FPO/VLE engagements", 5],
+        ["2026-05-01", "FPO/VLE engagements", 7],
+        ["2026-06-01", "FPO/VLE engagements", 4],
+        ["2026-07-01", "FPO/VLE engagements", 29],
+        ["2026-08-01", "FPO/VLE engagements", 22],
+        ["2026-09-01", "FPO/VLE engagements", 18],
+        ["2026-04-01", "Small and marginal farmers (estimated)", 64],
+        ["2026-05-01", "Small and marginal farmers (estimated)", 78],
+        ["2026-06-01", "Small and marginal farmers (estimated)", 63],
+        ["2026-07-01", "Small and marginal farmers (estimated)", 129],
+        ["2026-08-01", "Small and marginal farmers (estimated)", 87],
+        ["2026-09-01", "Small and marginal farmers (estimated)", 75],
+        ["2026-04-01", "Reported food loss kg", 81000],
+        ["2026-05-01", "Reported food loss kg", 29000],
+        ["2026-06-01", "Reported food loss kg", 52000],
+        ["2026-07-01", "Reported food loss kg", 64000],
+        ["2026-08-01", "Reported food loss kg", 42000],
+        ["2026-09-01", "Reported food loss kg", 30600],
+        ["2026-04-01", "Reported GHG kg", 178200],
+        ["2026-05-01", "Reported GHG kg", 63800.00000000001],
+        ["2026-06-01", "Reported GHG kg", 114400.00000000001],
+        ["2026-07-01", "Reported GHG kg", 140800],
+        ["2026-08-01", "Reported GHG kg", 92400.00000000001],
+        ["2026-09-01", "Reported GHG kg", 67320]
+      ],
+
+      // goal, goal name, metric, numerator, denominator, factor, unit, enabled
+      sdg: [
+        [2, "Zero Hunger", "Farmers reached (estimated)", "Small and marginal farmers (estimated)", "", 1, "farmers", true],
+        [5, "Gender Equality", "Women entrepreneurship", "Women entrepreneur engagements", "Entrepreneur engagements", 100, "%", true],
+        [5, "Gender Equality", "Women employment", "Women direct jobs", "Direct jobs reported", 100, "%", true],
+        [7, "Affordable and Clean Energy", "Solar dryer units distributed", "Standard dryer units", "", 1, "standard units", true],
+        [8, "Decent Work and Economic Growth", "Direct jobs reported", "Direct jobs reported", "", 1, "jobs", true],
+        [8, "Decent Work and Economic Growth", "Rural entrepreneur engagements", "Entrepreneur engagements", "", 1, "engagements", true],
+        [12, "Responsible Consumption and Production", "Reported food loss avoided", "Reported food loss kg", "", 0.001, "MT", true],
+        [13, "Climate Action", "Estimated emissions avoided", "Reported GHG kg", "", 0.001, "MT CO₂e", true]
+      ]
+    };
+
+    // ── Small helpers ──────────────────────────────────────────────────────
+
+    const $ = id => document.getElementById(id);
+
+    const fmt = n =>
+      n == null || !Number.isFinite(n)
+        ? ''
+        : n.toLocaleString('en-IN', { maximumFractionDigits: 1 });
+
+    const date = s => new Date(String(s).slice(0, 10) + 'T00:00:00Z');
+    const iso = d => d.toISOString().slice(0, 10);
+    const day = 86400000;
+    const add = (d, n) => new Date(+d + n * day);
+
+    // Same calendar date, n years later/earlier (UTC).
+    const ann = (d, n) => {
+      let a = new Date(d);
+      a.setUTCFullYear(a.getUTCFullYear() + n);
+      return a;
+    };
+
+    // Indian fiscal year: April–March, labelled by its starting year.
+    const fy = d => d.getUTCFullYear() - (d.getUTCMonth() < 3 ? 1 : 0);
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[c]));
+    }
+
+    // ── Renderers ──────────────────────────────────────────────────────────
+
+    // A row of KPI tiles. Rows without a finite value are dropped; an empty
+    // grid hides itself so the section above it can collapse too.
+    function cards(id, rows) {
+      rows = rows.filter(r => Number.isFinite(r[1]));
+      $(id).hidden = !rows.length;
+      $(id).innerHTML = rows.map(([l, v, u]) =>
+        `<div class="kpi"><div>${esc(l)}</div><div class="value" style="font-size:29px;font-weight:700;margin-top:10px">${fmt(v)} ${v == null ? '' : esc(u || '')}</div></div>`
+      ).join('');
+    }
+
+    // Rebuilds the reporting-period dropdown: all time, one entry per fiscal
+    // year, its quarters, then every month from the first historical month to
+    // the approved cutoff. Keeps the current selection when it still exists.
+    function init() {
+      let c = Object.fromEntries(data.config),
+        end = date(c.cutoff),
+        old = $('period').value,
+        opts = [['all', 'All Time (2022 onwards)']];
+
+      for (let y = fy(end); y >= 2022; y--) {
+        opts.push(['fy:' + y, 'FY ' + y + '–' + String(y + 1).slice(-2)]);
+        for (let q = 0; q < 4; q++) {
+          let d = new Date(Date.UTC(y, 3 + q * 3, 1));
+          if (d <= end) opts.push(['q:' + iso(d), 'FY ' + y + ' Q' + (q + 1)]);
+        }
+      }
+
+      for (
+        let d = date('2022-07-01');
+        d <= end;
+        d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))
+      ) {
+        opts.push(['m:' + iso(d), iso(d).slice(0, 7)]);
+      }
+
+      $('period').innerHTML = opts
+        .map(([v, l]) => `<option value="${v}">${l}</option>`)
+        .join('');
+      $('period').value = opts.some(r => r[0] === old) ? old : 'all';
+      render();
+    }
+
+    // Monthly bar or line chart. `arr` is [label, value] pairs; null values are
+    // gaps. The whole panel hides when nothing in the series is finite.
+    function graph(id, arr, line = false) {
+      $(id).closest('.panel').hidden = !arr.some(r => Number.isFinite(r[1]));
+      if ($(id).closest('.panel').hidden) {
+        $(id).innerHTML = '';
+        return;
+      }
+
+      let max = Math.max(1, ...arr.map(r => r[1] || 0)),
+        w = 460,
+        h = 200,
+        step = 400 / arr.length,
+        pts = arr.map((r, i) => [48 + step * (i + .5), 160 - 130 * (r[1] || 0) / max]);
+
+      let s = `<svg viewBox="0 0 ${w} ${h}" role="img"><path d="M48 20V160H448" stroke="#9ab1a4" fill="none"/><text x="4" y="24" font-size="11">${fmt(max)}</text><text x="20" y="160" font-size="11">0</text>`;
+
+      arr.forEach((r, i) => {
+        let [x, y] = pts[i];
+        if (r[1] != null) {
+          s += line
+            ? `<circle cx="${x}" cy="${y}" r="3" fill="#398363"><title>${esc(r[0])}: ${fmt(r[1])}</title></circle>`
+            : `<rect x="${x - step * .32}" y="${y}" width="${step * .64}" height="${160 - y}" fill="#398363"><title>${esc(r[0])}: ${fmt(r[1])}</title></rect>`;
+          if (line && i && arr[i - 1][1] != null) {
+            s += `<path d="M${pts[i - 1].join(' ')}L${x} ${y}" stroke="#398363" stroke-width="2" fill="none"/>`;
+          }
+        }
+        // Thin the x axis down to roughly six labels.
+        if (i % Math.ceil(arr.length / 6) === 0) {
+          s += `<text x="${x}" y="178" text-anchor="middle" font-size="10">${esc(r[0].slice(2))}</text>`;
+        }
+      });
+
+      $(id).innerHTML = s + '</svg>';
+    }
+
+    // Horizontal bars, largest first, scaled to the biggest value in the set.
+    function socialBars(id, rows) {
+      rows = rows
+        .filter(r => Number.isFinite(r[1]) && r[1] >= 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      const el = $(id);
+      el.closest('.panel').hidden = !rows.length;
+      const max = Math.max(1, ...rows.map(r => r[1]));
+
+      el.innerHTML = rows.map(([label, n]) =>
+        `<div style="margin:14px 0"><div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px"><span>${esc(label)}</span><strong>${fmt(n)}</strong></div><div style="height:16px;background:#e3ece6;border-radius:4px;overflow:hidden" role="img" aria-label="${esc(label)}: ${fmt(n)}"><div style="height:100%;width:${100 * n / max}%;background:#398363;border-radius:4px"></div></div></div>`
+      ).join('');
+    }
+
+    // Half-doughnut percentage dial.
+    function gauge(id, n) {
+      $(id).closest('.panel').hidden = !Number.isFinite(n);
+      $(id).innerHTML = !Number.isFinite(n)
+        ? ''
+        : `<svg viewBox="0 0 240 145"><path d="M30 120 A90 90 0 0 1 210 120" pathLength="100" fill="none" stroke="#e3ece6" stroke-width="18"/><path d="M30 120 A90 90 0 0 1 210 120" pathLength="100" fill="none" stroke="#398363" stroke-width="18" stroke-dasharray="${Math.min(100, n)} 100"/><text x="120" y="108" text-anchor="middle" font-size="30" fill="#173b31">${fmt(n)}%</text></svg>`;
+    }
+
+    // ── The report itself ──────────────────────────────────────────────────
+
+    function render() {
+      document.querySelectorAll('.highlights').forEach(e => e.remove());
+
+      let c = Object.fromEntries(data.config),
+        m = Object.fromEntries(data.master),
+        end = add(date(c.cutoff), 1),
+        start = date('2022-07-01'),
+        p = $('period').value;
+
+      if (p.startsWith('fy:')) {
+        start = new Date(Date.UTC(+p.slice(3), 3, 1));
+        end = new Date(Math.min(+end, +ann(start, 1)));
+      } else if (p !== 'all') {
+        start = date(p.slice(2));
+        end = new Date(Math.min(
+          +end,
+          Date.UTC(
+            start.getUTCFullYear(),
+            start.getUTCMonth() + (p[0] === 'q' ? 3 : 1),
+            1
+          )
+        ));
+      }
+
+      // A config value counts as known only when it is a finite number.
+      const known = k => c[k] !== '' && c[k] != null && Number.isFinite(+c[k]);
+
+      // Geographical reach: Indian states and UTs first, everything else after.
+      // Selecting a bar reveals a one-line share-of-total readout below.
+      function renderRegions(reg) {
+        const root = $('regions');
+        root.replaceChildren();
+        if (!reg.length) return;
+
+        const india = new Set('andhra pradesh|arunachal pradesh|assam|bihar|chhattisgarh|goa|gujarat|haryana|himachal pradesh|jharkhand|karnataka|kerala|madhya pradesh|maharashtra|manipur|meghalaya|mizoram|nagaland|odisha|orissa|punjab|rajasthan|sikkim|tamil nadu|telangana|tripura|uttar pradesh|uttarakhand|west bengal|delhi|jammu and kashmir|jammu & kashmir|ladakh|chandigarh|puducherry|andaman and nicobar islands|lakshadweep|dadra and nagar haveli and daman and diu'.split('|'));
+
+        const max = Math.max(1, ...reg.map(r => r[1])),
+          total = reg.reduce((a, r) => a + r[1], 0);
+
+        const detail = document.createElement('div');
+        detail.className = 'region-detail';
+        detail.hidden = true;
+
+        for (const [label, rows] of [
+          ['India · states and union territories', reg.filter(r => india.has(String(r[0]).trim().toLowerCase()))],
+          ['Other locations', reg.filter(r => !india.has(String(r[0]).trim().toLowerCase()))]
+        ]) {
+          if (!rows.length) continue;
+
+          const h = document.createElement('div');
+          h.className = 'region-group';
+          h.textContent = label;
+          root.append(h);
+
+          const axis = document.createElement('div');
+          axis.className = 'region-axis';
+          axis.innerHTML = `<span>0</span><span>${fmt(max / 2)}</span><span>${fmt(max)}</span>`;
+          root.append(axis);
+
+          for (const [k, n] of rows) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'region-row';
+            btn.setAttribute('aria-pressed', 'false');
+            btn.innerHTML = `<span>${esc(k)}</span><span class="region-track"><span class="region-fill" style="display:block;width:${100 * n / max}%"></span></span><span class="region-number">${fmt(n)}</span>`;
+            btn.onclick = () => {
+              const active = btn.getAttribute('aria-pressed') === 'true';
+              root.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+              detail.hidden = active;
+              if (!active) {
+                btn.setAttribute('aria-pressed', 'true');
+                detail.textContent = k + ' · ' + fmt(n) + ' standard units · '
+                  + fmt(total ? 100 * n / total : 0) + '% of mapped units in selected period';
+              }
+            };
+            root.append(btn);
+          }
+        }
+
+        root.append(detail);
+      }
+
+      // Modelled throughput for a window: standard units sold inside it, plus
+      // fresh-produce capacity from every dryer ever sold, de-rated by age.
+      function calc(a, b) {
+        let fresh = 0, units = 0, regions = {};
+
+        for (let [ds, cap, q, region] of data.sales) {
+          let d = date(ds);
+
+          if (d >= a && d < b) {
+            let u = q * m[cap];
+            units += u;
+            regions[region] = (regions[region] || 0) + u;
+          }
+
+          for (let [lo, hi, rate] of [
+            [d, ann(d, 1), c.age0_pct],
+            [ann(d, 1), ann(d, 2), c.age1_pct],
+            [ann(d, 2), b, c.age2_pct]
+          ]) {
+            fresh += Math.max(0, Math.min(+hi, +b) - Math.max(+lo, +a)) / day
+              * q * cap * c.operational_pct / 100 / c.cycle_days * rate / 100;
+          }
+        }
+
+        return { fresh, units, regions };
+      }
+
+      // Reported MIS indicator over a window: summed, or the latest month's
+      // reading for stock measures such as headcount.
+      function social(k, a = start, b = end, latest = false) {
+        let r = data.social
+          .filter(r => r[1] === k && date(r[0]) >= a && date(r[0]) < b && r[2] !== '' && r[2] != null)
+          .sort((x, y) => x[0].localeCompare(y[0]));
+        return r.length ? (latest ? +r.at(-1)[2] : r.reduce((s, r) => s + +r[2], 0)) : null;
+      }
+
+      // Reported units per month where available, modelled sales otherwise.
+      function units(a, b) {
+        let n = 0;
+        for (
+          let d = new Date(a);
+          d < b;
+          d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))
+        ) {
+          let e = new Date(Math.min(+b, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)));
+          n += social('Standard dryer units', d, e) ?? calc(d, e).units;
+        }
+        return n;
+      }
+
+      let v = calc(start, end),
+        ent = social('Entrepreneur engagements'),
+        women = social('Women entrepreneur engagements'),
+        jobs = social('Direct jobs reported'),
+        wj = social('Women direct jobs'),
+        farm = social('Small and marginal farmers (estimated)'),
+        loss = social('Reported food loss kg'),
+        ghg = loss == null || !known('ghg_factor') ? null : loss * Number(c.ghg_factor),
+        modeled = known('loss_pct') ? v.fresh * c.loss_pct / 100 : null,
+        energy = modeled != null && known('electric_factor') ? modeled * c.electric_factor : null,
+        gross = known('price') ? v.fresh / c.fresh_ratio * c.price : null;
+
+      cards('overview', [
+        ['Rural entrepreneur engagements', ent],
+        ['Direct jobs reported', jobs],
+        ['Food loss avoided · MIS', loss == null ? null : loss / 1000, 'MT'],
+        ['Estimated GHG avoided', ghg == null ? null : ghg / 1000, 'MT CO₂e'],
+        ['Small & marginal farmers · estimated', farm]
+      ]);
+
+      cards('environment', [
+        ['Fresh produce processing potential', v.fresh / 1000, 'MT'],
+        ['Dried output potential', v.fresh / c.fresh_ratio / 1000, 'MT'],
+        ['Food loss avoided · modeled', modeled == null ? null : modeled / 1000, 'MT'],
+        ['GHG avoided · modeled', modeled != null && known('ghg_factor') ? modeled * c.ghg_factor / 1000 : null, 'MT CO₂e'],
+        ['Electricity saved · modeled', null, 'kWh']
+      ]);
+
+      socialBars('social', [
+        ['Entrepreneur engagements', ent],
+        ['Direct jobs reported', jobs],
+        ['Small and marginal farmers (estimated)', farm],
+        ['Smallholder entrepreneur engagements', social('Smallholder entrepreneur engagements')],
+        ['FPO/VLE engagements', social('FPO/VLE engagements')]
+      ]);
+
+      socialBars('workforce', [
+        ['Company payroll', social('Payroll headcount', start, end, true)],
+        ['Contract payroll', social('Contract payroll headcount', start, end, true)]
+      ]);
+
+      cards('economic', [
+        ['Gross income potential', gross, '₹'],
+        ['Net income potential', gross != null && known('cost_pct') ? gross * (1 - c.cost_pct / 100) : null, '₹']
+      ]);
+
+      let u = units(start, end),
+        prev = units(ann(start, -1), ann(end, -1));
+
+      cards('tech', [
+        ['Standard dryer units', u],
+        ['Locations reached', Object.keys(v.regions).filter(k => k !== 'Unknown').length]
+      ]);
+
+      gauge('g1', ent && women != null ? 100 * women / ent : null);
+      gauge('g2', jobs && wj != null ? 100 * wj / jobs : null);
+
+      let months = [];
+      for (
+        let d = new Date(start);
+        d < end;
+        d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))
+      ) {
+        let e = new Date(Math.min(+end, Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)));
+        months.push([iso(d).slice(0, 7), d, e]);
+      }
+
+      let series = (fn) => months.map(([k, a, b]) => [k, fn(a, b)]);
+
+      graph('losschart', series((a, b) => {
+        let n = social('Reported food loss kg', a, b);
+        return n == null ? null : n / 1000;
+      }), true);
+
+      graph('freshchart', series((a, b) => calc(a, b).fresh / 1000), true);
+
+      // Gender dials carry their own women/men/total caption underneath.
+      for (const [id, w, total, male] of [
+        ['g1', women, ent, social('Male entrepreneur engagements')],
+        ['g2', wj, jobs, social('Male direct jobs')]
+      ]) {
+        const el = $(id);
+        if (!el.closest('.panel').hidden) {
+          const parts = [];
+          if (Number.isFinite(w)) parts.push(fmt(w) + ' women');
+          if (Number.isFinite(male)) parts.push(fmt(male) + ' men');
+          if (Number.isFinite(total)) parts.push(fmt(total) + ' total');
+          el.insertAdjacentHTML(
+            'beforeend',
+            '<p class="muted" style="text-align:center">' + parts.join(' · ') + '</p>'
+          );
+        }
+      }
+
+      graph('entchart', series((a, b) => social('Entrepreneur engagements', a, b)));
+      graph('jobchart', series((a, b) => social('Direct jobs reported', a, b)));
+      graph('unitschart', series(units));
+
+      renderSDG((k) => k === 'Reported GHG kg' ? ghg : social(k));
+
+      let reg = Object.entries(v.regions)
+        .filter(([k]) => k !== 'Unknown')
+        .sort((a, b) => b[1] - a[1]);
+      renderRegions(reg);
+      $('regions').closest('.panel').hidden = !reg.length;
+
+      // Collapse any chart row and any section heading left with nothing to show.
+      document.querySelectorAll('.charts').forEach(el =>
+        el.hidden = !Array.from(el.children).some(c => !c.hidden)
+      );
+      document.querySelectorAll('main h2').forEach(h => {
+        let n = h.nextElementSibling, visible = false;
+        while (n && n.tagName !== 'H2' && n.tagName !== 'FOOTER') {
+          if (!n.hidden) visible = true;
+          n = n.nextElementSibling;
+        }
+        h.hidden = !visible;
+      });
+
+      updateHighlights({ ent, women, jobs, wj, farm, loss, ghg, modeled, energy, gross, v, reg, c });
+
+      $('coverage').textContent = `${iso(start)} to ${iso(add(end, -1))} · Social and reported environmental data: April 2025–September 2026.`;
+    }
+
+    // One panel per SDG, each listing the enabled metrics mapped to that goal.
+    function renderSDG(social) {
+      const root = $('sdgscore');
+      root.replaceChildren();
+
+      const groups = new Map(),
+        colors = { 2: '#DDA63A', 5: '#FF3A21', 7: '#FCC30B', 8: '#A21942', 12: '#BF8B2E', 13: '#3F7E44' };
+
+      for (const [id, goal, label, num, den, factor, unit, enabled] of (data.sdg || [])) {
+        if (enabled !== true || factor === '' || !Number.isFinite(+factor)) continue;
+        const n = social(num), d = den ? social(den) : 1;
+        if (!Number.isFinite(n) || !Number.isFinite(d) || d <= 0) continue;
+        const value = n / d * factor;
+        if (!Number.isFinite(value)) continue;
+        if (!groups.has(id)) groups.set(id, { goal, metrics: [] });
+        groups.get(id).metrics.push([label, value, unit]);
+      }
+
+      for (const [id, g] of groups) {
+        const el = document.createElement('div');
+        el.className = 'panel';
+        el.style.borderTop = '6px solid ' + (colors[id] || '#397d59');
+
+        const h = document.createElement('h3');
+        h.textContent = 'SDG ' + id + ' · ' + g.goal;
+        el.append(h);
+
+        for (const [label, value, unit] of g.metrics) {
+          const v = document.createElement('div');
+          v.style.cssText = 'font-size:26px;font-weight:700;margin-top:12px';
+          v.textContent = fmt(value) + (unit === '%' ? '%' : ' ' + unit);
+          const l = document.createElement('div');
+          l.textContent = label;
+          el.append(v, l);
+        }
+
+        root.append(el);
+      }
+
+      root.hidden = !groups.size;
+    }
+
+    // Live data only exists inside Apps Script; in a plain browser the embedded
+    // snapshot is all there is, and the last good payload is kept on failure.
+    function refresh() {
+      const status = $('status');
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        status.textContent = 'Connecting · showing last available data';
+        google.script.run
+          .withSuccessHandler(d => {
+            const previous = data;
+            try {
+              if (!d || !Array.isArray(d.config) || !Array.isArray(d.sales)
+                || !Array.isArray(d.social) || !Array.isArray(d.master)) {
+                throw Error('Unexpected data response');
+              }
+              data = d;
+              init();
+              status.textContent = 'Live · ' + new Date().toLocaleTimeString();
+            } catch (e) {
+              data = previous;
+              init();
+              status.textContent = 'Preview · live refresh unavailable';
+              console.error(e);
+            }
+          })
+          .withFailureHandler(e => {
+            status.textContent = 'Preview · live refresh unavailable';
+            console.error(e);
+          })
+          .getImpactData();
+      } else {
+        status.textContent = 'Offline preview · snapshot as of 30 September 2026';
+      }
+    }
+
+    // ── Presentation mode ──────────────────────────────────────────────────
+
+    let presenting = false, slide = 0;
+
+    // Up to two narrative callouts under each visible section heading.
+    function updateHighlights(x) {
+      const { ent, women, jobs, wj, loss, ghg, gross, v, reg, c } = x;
+      const valid = n => Number.isFinite(n) && n > 0;
+      const item = (title, body) => [title, body];
+
+      const env = [];
+      if (valid(loss)) {
+        env.push(item('Food preserved', fmt(loss / 1000) + ' MT of food loss avoided, as reported in the Impact MIS.'));
+      }
+      if (valid(ghg)) {
+        env.push(item('Climate impact', fmt(ghg / 1000) + ' MT CO₂e estimated from food waste prevented × ' + c.ghg_factor + '. Reference: Tonini et al. (2018), Environmental impacts of food waste: Learnings and challenges from a case study on UK, Waste Management.'));
+      }
+      if (!env.length && valid(v.fresh)) {
+        env.push(item('Processing potential', fmt(v.fresh / 1000) + ' MT of fresh produce processing potential (modeled).'));
+      }
+
+      const social = [];
+      if (valid(ent)) {
+        social.push(item('Rural entrepreneurship', fmt(ent) + ' reported entrepreneur engagements.'));
+      }
+      if (valid(jobs)) {
+        social.push(item('Employment generation', fmt(jobs) + ' direct jobs reported' + '.'));
+      }
+
+      const regional = [];
+      if (reg.length) {
+        regional.push(item('Geographical coverage', fmt(reg.length) + ' locations reached.'));
+        if (valid(reg[0][1])) {
+          regional.push(item('Leading location', String(reg[0][0]) + ' accounts for ' + fmt(reg[0][1]) + ' standard dryer units in the selected period.'));
+        }
+      }
+
+      const economic = valid(gross)
+        ? [item('Income potential', '₹' + fmt(gross) + ' modeled gross income potential, not verified earnings.')]
+        : [];
+
+      const sets = {
+        'Impact at a glance': [social[0], env[0]].filter(Boolean),
+        'Environmental impact': env,
+        'Social & livelihood impact': social,
+        'Economic impact': economic,
+        'Technology & geographical reach': regional
+      };
+
+      document.querySelectorAll('main h2').forEach(h => {
+        let next = h.nextElementSibling;
+        if (next?.classList.contains('highlights')) next.remove();
+
+        const entries = sets[h.textContent] || [];
+        if (!entries.length || h.hidden) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'highlights';
+        for (const [title, body] of entries.slice(0, 2)) {
+          const el = document.createElement('div');
+          el.className = 'highlight';
+          const b = document.createElement('b');
+          b.textContent = title;
+          el.append(b, document.createTextNode(body));
+          wrap.append(el);
+        }
+        h.after(wrap);
+      });
+
+      applyMode();
+    }
+
+    // In presentation mode only the current section (heading plus every sibling
+    // up to the next heading) stays on screen.
+    function applyMode() {
+      const headings = [...document.querySelectorAll('main h2')];
+      const available = headings.filter(h => !h.hidden);
+      slide = Math.max(0, Math.min(slide, available.length - 1));
+
+      document.body.classList.toggle('present', presenting);
+      $('nav').hidden = !presenting;
+      $('mode').textContent = presenting ? 'Report mode' : 'Presentation mode';
+
+      for (const h of headings) {
+        const off = presenting && h !== available[slide];
+        h.classList.toggle('slide-off', off);
+        let n = h.nextElementSibling;
+        while (n && n.tagName !== 'H2' && n.tagName !== 'FOOTER') {
+          n.classList.toggle('slide-off', off);
+          n = n.nextElementSibling;
+        }
+      }
+
+      $('slidecount').textContent = (slide + 1) + ' / ' + available.length;
+      $('prev').disabled = slide === 0;
+      $('next').disabled = slide >= available.length - 1;
+    }
+
+    // ── Wiring ─────────────────────────────────────────────────────────────
+
+    $('mode').onclick = () => {
+      presenting = !presenting;
+      slide = 0;
+      applyMode();
+      window.scrollTo(0, 0);
+    };
+
+    $('prev').onclick = () => {
+      slide--;
+      applyMode();
+      window.scrollTo(0, 0);
+    };
+
+    $('next').onclick = () => {
+      slide++;
+      applyMode();
+      window.scrollTo(0, 0);
+    };
+
+    $('full').onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (e) {
+        $('status').textContent = 'Full screen unavailable; use browser full screen.';
+      }
+    };
+
+    document.addEventListener('keydown', e => {
+      if (!presenting || ['SELECT', 'INPUT', 'BUTTON'].includes(document.activeElement?.tagName)) return;
+      if (e.key === 'ArrowRight') $('next').click();
+      if (e.key === 'ArrowLeft') $('prev').click();
+    });
+
+    $('period').onchange = render;
+    $('refresh').onclick = refresh;
+
+    init();
+    refresh();
+    if (typeof google !== 'undefined') setInterval(refresh, 60000);
+  </script>
+</body>
+
+</html>
