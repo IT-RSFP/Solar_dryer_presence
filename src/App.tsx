@@ -246,9 +246,9 @@ export default function App() {
 
       {/* Dashboard */}
       <div
-        className={`min-h-screen text-slate-900 transition-opacity duration-500 ${
-          route === "impact" ? "bg-[#f0fdf4]" : "bg-gradient-to-b from-slate-50 to-slate-100"
-        } ${readyToReveal ? "opacity-100" : "opacity-0"}`}
+        className={`min-h-screen text-slate-900 bg-gradient-to-b from-slate-50 to-slate-100 transition-opacity duration-500 ${
+          readyToReveal ? "opacity-100" : "opacity-0"
+        }`}
       >
         {/* ── Header ── */}
         <header

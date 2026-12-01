@@ -7,17 +7,19 @@
  * the figures here and there cannot drift.
  *
  * ── Colour ──
- * Green-led, and measured rather than chosen by eye. Every value below was run
- * through the data-viz contrast validator against both surfaces this report
- * uses — white cards (#ffffff) and the green page wash (#f0fdf4):
+ * Green-led, and measured rather than chosen by eye. The report's green is now
+ * an accent on the shared neutral canvas rather than a page-wide wash, so every
+ * value was re-validated against the three surfaces it can land on — white
+ * cards (#ffffff) and the shell gradient (slate-50 #f8fafc → slate-100 #f1f5f9).
+ * Worst case is quoted last; the ramp survived the reskin unchanged:
  *
- *   series      #059669  emerald-600   3.77:1 on white · 3.60:1 on the wash
- *   seriesDeep  #047857  emerald-700   5.48:1 · 5.24:1
+ *   series      #059669  emerald-600   3.77:1 white · 3.60:1 · 3.44:1
+ *   seriesDeep  #047857  emerald-700   5.48:1 · 5.24:1 · 5.01:1
  *   track       #d1fae5  emerald-100   meter track — a lighter step of the
  *                                      same ramp, deliberately recessive
  *   grid        #e2e8f0  slate-200     hairline, solid, recessive
- *   figure ink  #0f172a  slate-900     17.85:1
- *   label ink   #475569  slate-600      7.58:1
+ *   figure ink  #0f172a  slate-900     17.85:1 · 17.06:1 · 16.30:1
+ *   label ink   #475569  slate-600      7.58:1 ·  7.24:1 ·  6.92:1
  *
  * Marks are a single series throughout, so one hue is correct and no legend is
  * needed — each panel's heading names what is plotted. Text never wears the
@@ -146,7 +148,7 @@ function Panel({
 }) {
   return (
     <div
-      className={`bg-white rounded-2xl ring-1 ring-emerald-900/5 shadow-sm hover:shadow-md transition-shadow duration-300 p-5 sm:p-6 ${className}`}
+      className={`bg-white rounded-2xl ring-1 ring-slate-900/5 shadow-sm hover:shadow-md transition-shadow duration-300 p-5 sm:p-6 ${className}`}
     >
       <h3 className="text-sm font-semibold text-slate-900 tracking-tight">{title}</h3>
       {subtitle && <p className="text-xs text-slate-500 mt-1">{subtitle}</p>}
@@ -158,7 +160,7 @@ function Panel({
 /** KPI stat tile. Proportional figures — tabular-nums is for columns, not display numbers. */
 function StatTile({ card, icon: Icon }: { card: KpiCard; icon: typeof Leaf }) {
   return (
-    <div className="bg-white rounded-2xl ring-1 ring-emerald-900/5 shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-emerald-600 p-5 group">
+    <div className="bg-white rounded-2xl ring-1 ring-slate-900/5 shadow-sm hover:shadow-md transition-all duration-300 border-l-4 border-l-emerald-600 p-5 group">
       <div className="flex items-start justify-between gap-3">
         <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider leading-snug">
           {card.label}
@@ -745,7 +747,7 @@ function buildSections(r: ImpactReportModel): Section[] {
           {r.sdgGroups.map((g) => (
             <div
               key={g.goal}
-              className="flex flex-col w-full sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(33.333%_-_0.667rem)] bg-white rounded-2xl ring-1 ring-emerald-900/5 shadow-sm hover:shadow-md transition-shadow p-5 overflow-hidden"
+              className="flex flex-col w-full sm:w-[calc(50%_-_0.5rem)] lg:w-[calc(33.333%_-_0.667rem)] bg-white rounded-2xl ring-1 ring-slate-900/5 shadow-sm hover:shadow-md transition-shadow p-5 overflow-hidden"
               style={{ borderTop: `5px solid ${g.color}` }}
             >
               <div className="flex items-center gap-2.5">
@@ -841,7 +843,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
 
   if (firstLoad) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-[#f0fdf4]">
+      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
         <p className="text-sm text-slate-600">Fetching live impact data…</p>
       </div>
@@ -849,7 +851,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <div className="bg-[#f0fdf4] min-h-screen">
+    <div className="min-h-screen">
       {/*
         ── Stale-data warning ──
         A cached copy that is still revalidating gets the quiet "updating" pill
@@ -907,7 +909,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
 
       {/* ── Hero ── */}
       {!presenting && (
-        <div className="bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-800 text-white">
+        <div className="bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-800 text-white">
           {/*
             Two columns from `lg` up, with the hero figure beside the title
             rather than beneath it. Stacked, the hero ate roughly 100px more
@@ -946,13 +948,13 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
       )}
 
       {/* ── Controls ── */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-emerald-900/10">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2.5 text-sm">
           <select
             aria-label="Reporting period"
             value={activePeriod}
             onChange={(e) => setPeriod(e.target.value)}
-            className="bg-white border border-emerald-900/15 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition"
+            className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition"
           >
             {periodOptions.map((o) => (
               <option value={o.value} key={o.value}>
@@ -965,7 +967,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
             onClick={reload}
             disabled={loading || !configured}
             title={configured ? "Re-fetch live data" : "No live endpoint is configured"}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 disabled:opacity-60 disabled:cursor-not-allowed px-3 py-1.5 font-medium text-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 disabled:opacity-60 disabled:cursor-not-allowed px-3 py-1.5 font-medium text-slate-700 transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
@@ -977,7 +979,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
               setSlide(0);
               window.scrollTo({ top: 0 });
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-900/15 bg-white hover:bg-emerald-50 px-3 py-1.5 font-medium text-slate-700 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 px-3 py-1.5 font-medium text-slate-700 transition-colors"
           >
             <Presentation className="w-4 h-4" />
             {presenting ? "Exit presentation" : "Presentation"}
@@ -1069,7 +1071,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
                   {callouts.slice(0, 2).map((h) => (
                     <div
                       key={h.title}
-                      className="bg-white rounded-xl border-l-4 border-l-emerald-600 ring-1 ring-emerald-900/5 shadow-sm px-5 py-4"
+                      className="bg-white rounded-xl border-l-4 border-l-emerald-600 ring-1 ring-slate-900/5 shadow-sm px-5 py-4"
                     >
                       <b className="block text-base font-semibold text-emerald-900 mb-1">
                         {h.title}
@@ -1085,7 +1087,7 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
           );
         })}
 
-        <footer className="border-t border-emerald-900/10 pt-6 text-xs text-slate-500">
+        <footer className="border-t border-slate-200 pt-6 text-xs text-slate-500">
           <p>
             Impact figures are based on recorded operational data, field assessments and
             standardized estimation methodologies.
