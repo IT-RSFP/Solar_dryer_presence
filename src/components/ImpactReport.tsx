@@ -50,6 +50,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useImpactData } from "../hooks/useImpactData";
+import { BrandMark } from "./BrandMark";
 import {
   buildImpactReport,
   buildPeriodOptions,
@@ -852,6 +853,72 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="min-h-screen">
+      {/* ── Header ──
+          Brand tier and report identity share one band. They used to be two
+          stacked dark slabs — slate under emerald, each shaded from its own
+          corner — which read as two applications bolted together. One surface,
+          one gradient, a hairline between the tiers.
+
+          Not sticky: at this height it would eat the screen. The controls bar
+          below takes the sticky slot instead, since period and refresh are what
+          you reach for while reading, not the wordmark.
+
+          The company name is deliberately not repeated as an eyebrow here; the
+          wordmark states it one line above. */}
+      <header className="bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-800 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="py-4 flex items-center gap-4">
+            <BrandMark subtitle="Environmental, social and economic impact report" />
+
+            {/*
+              One slot, two jobs: the way out of the report sits exactly where
+              the way in was, so it is never hunted for.
+            */}
+            <button
+              onClick={onBack}
+              className="ml-auto shrink-0 inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 px-3 py-2 text-xs sm:text-sm font-semibold text-white transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400/50"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" strokeWidth={2} />
+              <span className="hidden sm:inline">Back to Dashboard</span>
+              <span className="sm:hidden">Back</span>
+            </button>
+          </div>
+
+          {/*
+            Two columns from `lg` up, with the hero figure beside the title
+            rather than beneath it. Stacked, the hero ate roughly 100px more
+            height than the section below it could spare, which is what pushed
+            the at-a-glance figures off the opening screen.
+          */}
+          {!presenting && (
+            <div className="border-t border-white/10 py-6 sm:py-7 lg:flex lg:items-end lg:justify-between lg:gap-10">
+              <div className="min-w-0">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+                  Impact in action
+                </h1>
+                <p className="mt-2 text-emerald-100/85 text-sm sm:text-base">
+                  Environmental sustainability · Rural livelihoods · Inclusive growth
+                </p>
+              </div>
+
+              {hero && (
+                <div className="mt-6 lg:mt-0 shrink-0 lg:text-right">
+                  <div className="text-4xl sm:text-5xl font-bold tracking-tight">
+                    {fmt(hero.value)}
+                    {hero.unit && (
+                      <span className="ml-2 text-xl sm:text-2xl font-semibold text-emerald-200">
+                        {hero.unit}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 text-emerald-200/90 text-sm">{hero.label}</div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
       {/*
         ── Stale-data warning ──
         A cached copy that is still revalidating gets the quiet "updating" pill
@@ -907,48 +974,8 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
         </div>
       )}
 
-      {/* ── Hero ── */}
-      {!presenting && (
-        <div className="bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-800 text-white">
-          {/*
-            Two columns from `lg` up, with the hero figure beside the title
-            rather than beneath it. Stacked, the hero ate roughly 100px more
-            height than the section below it could spare, which is what pushed
-            the at-a-glance figures off the opening screen.
-          */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10 lg:flex lg:items-end lg:justify-between lg:gap-10">
-            <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-emerald-200/90">
-                <Leaf className="w-3.5 h-3.5" />
-                RAHEJA SOLAR FOOD PROCESSING
-              </span>
-              <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
-                Impact in action
-              </h1>
-              <p className="mt-2 text-emerald-100/85 text-sm sm:text-base">
-                Environmental sustainability · Rural livelihoods · Inclusive growth
-              </p>
-            </div>
-
-            {hero && (
-              <div className="mt-6 lg:mt-0 shrink-0 lg:text-right">
-                <div className="text-4xl sm:text-5xl font-bold tracking-tight">
-                  {fmt(hero.value)}
-                  {hero.unit && (
-                    <span className="ml-2 text-xl sm:text-2xl font-semibold text-emerald-200">
-                      {hero.unit}
-                    </span>
-                  )}
-                </div>
-                <div className="mt-1.5 text-emerald-200/90 text-sm">{hero.label}</div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* ── Controls ── */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-slate-200">
+      <div className="sticky top-0 z-40 bg-white/85 backdrop-blur-sm border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2.5 text-sm">
           <select
             aria-label="Reporting period"
