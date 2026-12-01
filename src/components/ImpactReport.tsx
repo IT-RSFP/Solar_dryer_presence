@@ -86,6 +86,18 @@ const longMonth = (label: string) => {
   return `${MONTHS_LONG[+m - 1] ?? m} ${y}`;
 };
 
+/** "4 minutes ago", for the age of a cached copy. */
+function relativeTime(when: Date | null): string {
+  if (!when) return "earlier";
+  const seconds = Math.max(0, Math.round((Date.now() - when.getTime()) / 1000));
+  const [value, unit] =
+    seconds < 60 ? [seconds, "second"]
+    : seconds < 3600 ? [Math.round(seconds / 60), "minute"]
+    : seconds < 86_400 ? [Math.round(seconds / 3600), "hour"]
+    : [Math.round(seconds / 86_400), "day"];
+  return value <= 0 ? "just now" : `${value} ${unit}${value === 1 ? "" : "s"} ago`;
+}
+
 /** "2026-09-30" → "30 September 2026" */
 const longDate = (isoDate: string) => {
   const [y, m, d] = isoDate.split("-");
@@ -838,21 +850,40 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="bg-[#f0fdf4] min-h-screen">
-      {/* ── Stale-data warning ── */}
-      {source === "snapshot" && (
+      {/*
+        ── Stale-data warning ──
+        A cached copy that is still revalidating gets the quiet "updating" pill
+        in the controls bar instead of this, since it is about to be replaced.
+        It is only promoted to a warning once the refresh has actually failed.
+      */}
+      {(source === "snapshot" || (source === "cache" && !loading)) && (
         <div className="bg-amber-50 border-b border-amber-200">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-semibold text-amber-900">
-                {configured
-                  ? "Live data unavailable — showing the last published snapshot"
-                  : "Not connected to the live sheet — showing the bundled snapshot"}
+                {source === "cache"
+                  ? `Could not refresh — showing a copy saved ${relativeTime(fetchedAt)}`
+                  : configured
+                    ? "Live data unavailable — showing the last published snapshot"
+                    : "Not connected to the live sheet — showing the bundled snapshot"}
               </p>
               <p className="text-amber-800 mt-0.5">
-                These figures cover data up to{" "}
-                <strong>{report.cutoff ? longDate(report.cutoff) : "the approved cutoff"}</strong>{" "}
-                and may be out of date.
+                {source === "cache" ? (
+                  <>
+                    These are the figures from the last successful fetch
+                    {fetchedAt && <> at <strong>{fetchedAt.toLocaleString()}</strong></>}, not
+                    current ones.
+                  </>
+                ) : (
+                  <>
+                    These figures cover data up to{" "}
+                    <strong>
+                      {report.cutoff ? longDate(report.cutoff) : "the approved cutoff"}
+                    </strong>{" "}
+                    and may be out of date.
+                  </>
+                )}
                 {error && <span className="block mt-0.5 text-amber-700">{error}</span>}
               </p>
             </div>
@@ -992,6 +1023,17 @@ export function ImpactReport({ onBack }: { onBack: () => void }) {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 Live
                 {fetchedAt && ` · ${fetchedAt.toLocaleTimeString()}`}
+              </span>
+            )}
+            {/*
+              A cached copy is on screen and the live fetch is in flight. Say
+              so plainly: it is neither live nor a failure, and it is about to
+              be replaced.
+            */}
+            {source === "cache" && loading && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 font-medium ring-1 ring-slate-900/10">
+                <Loader2 className="w-3 h-3 animate-spin" />
+                Showing saved copy · updating…
               </span>
             )}
             <span className="hidden sm:inline">{report.coverage}</span>

@@ -1,21 +1,35 @@
 /**
  * Loads the impact snapshot from the Apps Script web app.
  *
- * Live data is the source of truth. The snapshot bundled in
- * `src/data/impactData.ts` is a fallback used *only* when the fetch fails, and
- * the hook always reports which of the two you are looking at so the UI can say
- * so out loud — a stale figure that looks live is worse than no figure.
+ * ── Three copies, in order of preference ──
  *
- * The endpoint is `<web app>/exec?format=json`. Two things about it shape the
- * code below:
+ *   live      just fetched from the endpoint — always the goal
+ *   cache     the last successful fetch, kept in localStorage
+ *   snapshot  the copy bundled in `src/data/impactData.ts`, last resort
  *
- *  - Apps Script answers simple GETs with `Access-Control-Allow-Origin: *`, but
- *    any custom request header triggers a CORS preflight it handles badly. So
- *    the request carries no headers at all.
- *  - When `getImpactData()` throws (a malformed sheet row), Apps Script returns
- *    an HTML error page with status 200 — not JSON. Parsing blind would surface
- *    "Unexpected token <" to the user, so the body is read as text first and the
- *    real message dug out of the page.
+ * ── Why a cache does not weaken "always live" ──
+ *
+ * The brief was that every client request shows live data, and that stale
+ * figures must never pass for current ones. A plain cache would break both.
+ * This is stale-while-revalidate instead: a cached copy renders immediately so
+ * nobody waits on an Apps Script cold start, *and* the live fetch still goes
+ * out on every single load. When it returns, the fresh data replaces what is
+ * on screen. The cache removes the wait, not the request.
+ *
+ * Honesty is preserved by labelling: while revalidating, the UI says it is
+ * showing a saved copy and updating. Only if the revalidation fails does the
+ * copy's age get promoted to a warning. There is no state in which cached
+ * numbers are presented as live ones.
+ *
+ * ── Endpoint quirks this works around ──
+ *
+ *  - Apps Script answers simple GETs with `Access-Control-Allow-Origin: *`,
+ *    but any custom request header triggers a CORS preflight it handles
+ *    badly. So the request carries no headers at all.
+ *  - When `getImpactData()` throws (a malformed sheet row), Apps Script
+ *    returns an HTML error page with status 200 — not JSON. Parsing blind
+ *    would surface "Unexpected token <" to the user, so the body is read as
+ *    text first and the real message dug out of the page.
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -27,16 +41,32 @@ const ENDPOINT = import.meta.env.VITE_IMPACT_API_URL;
 /** Apps Script cold starts can take several seconds; give it room, not forever. */
 const TIMEOUT_MS = 20_000;
 
-export type ImpactSource = "live" | "snapshot";
+/** Bump the version when the cached shape changes; older entries are ignored. */
+const CACHE_KEY = "rsfp:impact:v1";
+
+/**
+ * A copy older than this is discarded rather than shown, even briefly. The
+ * report's data moves on a monthly cadence, so a week is generous; the point
+ * is only to stop a laptop reopened after a long break flashing stale figures
+ * before the fetch lands.
+ */
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+export type ImpactSource = "live" | "cache" | "snapshot";
 
 export interface ImpactDataState {
   data: ImpactData;
-  /** Which copy `data` is — drives the stale-data warning. */
+  /** Which of the three copies `data` is. Drives the status pill and banner. */
   source: ImpactSource;
+  /** True while a live fetch is in flight, including a background revalidate. */
   loading: boolean;
-  /** Why live data is unavailable. Non-null only when `source` is "snapshot". */
+  /** Why live data is unavailable. Null whenever `source` is "live". */
   error: string | null;
-  /** When the live payload arrived. Null while on the snapshot. */
+  /**
+   * When this copy came off the endpoint — the original fetch time for a
+   * cached copy, so the UI can say how old it is. Null for the bundled
+   * snapshot, which has no fetch time.
+   */
   fetchedAt: Date | null;
   /**
    * Whether an endpoint URL exists in this build at all. Without one there is
@@ -77,6 +107,55 @@ function validate(payload: unknown): ImpactData {
   return payload as ImpactData;
 }
 
+// ── Cache ──
+
+interface CacheEntry {
+  savedAt: number;
+  data: ImpactData;
+}
+
+/**
+ * Every failure mode here — storage disabled in private mode, blocked by
+ * policy, corrupt JSON, an entry written by an older build — means the same
+ * thing: there is no usable cache. The report works without one.
+ */
+function readCache(): { data: ImpactData; savedAt: Date } | null {
+  try {
+    const raw = window.localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+
+    const entry = JSON.parse(raw) as CacheEntry;
+    if (typeof entry?.savedAt !== "number") return null;
+
+    const age = Date.now() - entry.savedAt;
+    // A negative age means the clock moved; treat it as unusable.
+    if (!(age >= 0) || age > CACHE_MAX_AGE_MS) return null;
+
+    // The same gate a live response passes. A cached copy from an older
+    // schema, or one edited by hand in devtools, must not reach the report.
+    return { data: validate(entry.data), savedAt: new Date(entry.savedAt) };
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(data: ImpactData): void {
+  try {
+    const entry: CacheEntry = { savedAt: Date.now(), data };
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify(entry));
+  } catch {
+    // Private mode, blocked storage, or quota. Nothing to do: the next load
+    // simply pays the fetch wait again.
+  }
+}
+
+// ── Error messages ──
+
+const NOT_CONFIGURED =
+  "VITE_IMPACT_API_URL is not set in this build. Add it to .env, then restart the " +
+  "dev server — Vite only reads .env at startup, so editing it while the server " +
+  "is running has no effect.";
+
 /**
  * Pulls something human-readable out of an Apps Script HTML error page, which
  * normally carries the thrown message (e.g. "Invalid sales record").
@@ -115,19 +194,37 @@ function describeFailure(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-const NOT_CONFIGURED =
-  "VITE_IMPACT_API_URL is not set in this build. Add it to .env, then restart the " +
-  "dev server — Vite only reads .env at startup, so editing it while the server " +
-  "is running has no effect.";
+// ── Hook ──
+
+interface Loaded {
+  data: ImpactData;
+  source: ImpactSource;
+  fetchedAt: Date | null;
+  error: string | null;
+}
+
+/**
+ * Resolved once, during the first render, so a cache hit paints immediately
+ * with no spinner and no flash of the bundled snapshot.
+ */
+function initialState(): Loaded {
+  const cached = readCache();
+  if (cached) {
+    return { data: cached.data, source: "cache", fetchedAt: cached.savedAt, error: null };
+  }
+  return {
+    data: bundledSnapshot,
+    source: "snapshot",
+    fetchedAt: null,
+    error: ENDPOINT ? null : NOT_CONFIGURED,
+  };
+}
 
 export function useImpactData(): ImpactDataState {
-  // Starting on the snapshot is the correct resting state when no endpoint is
-  // configured, so it is an initial value rather than something an effect
-  // assigns — no cascading render, and nothing to clean up.
-  const [data, setData] = useState<ImpactData>(bundledSnapshot);
-  const [source, setSource] = useState<ImpactSource>("snapshot");
-  const [error, setError] = useState<string | null>(ENDPOINT ? null : NOT_CONFIGURED);
-  const [fetchedAt, setFetchedAt] = useState<Date | null>(null);
+  // One object rather than four pieces of state: the four always change
+  // together, and a partial update would briefly describe a copy that is not
+  // the one on screen.
+  const [loaded, setLoaded] = useState<Loaded>(initialState);
   const [loading, setLoading] = useState(Boolean(ENDPOINT));
 
   /** Bumped by reload(); re-runs the effect below. */
@@ -168,16 +265,24 @@ export function useImpactData(): ImpactDataState {
         const validated = validate(parsed);
         if (cancelled) return;
 
-        setData(validated);
-        setSource("live");
-        setFetchedAt(new Date());
-        setError(null);
+        writeCache(validated);
+        setLoaded({ data: validated, source: "live", fetchedAt: new Date(), error: null });
       } catch (cause) {
         if (cancelled) return;
-        setData(bundledSnapshot);
-        setSource("snapshot");
-        setFetchedAt(null);
-        setError(describeFailure(cause));
+        const message = describeFailure(cause);
+        // Keep whatever is already on screen — a cached copy beats falling
+        // back to the bundled snapshot, which is older still. Only its label
+        // changes, from "updating" to a warning carrying its age.
+        setLoaded((current) =>
+          current.source === "cache"
+            ? { ...current, error: message }
+            : {
+                data: bundledSnapshot,
+                source: "snapshot",
+                fetchedAt: null,
+                error: message,
+              }
+        );
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -190,5 +295,5 @@ export function useImpactData(): ImpactDataState {
     };
   }, [attempt]);
 
-  return { data, source, loading, error, fetchedAt, configured: Boolean(ENDPOINT), reload };
+  return { ...loaded, loading, configured: Boolean(ENDPOINT), reload };
 }
