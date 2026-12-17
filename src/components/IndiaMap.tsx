@@ -117,6 +117,7 @@ const LABEL_OFFSET: Record<string, [number, number]> = {
   "IN-TR": [-20, 18],
   "IN-KL": [-12, 4],
   "IN-TN": [14, 6],
+  "IN-LA": [26, -12],
 };
 
 /** Offsets below this stay unlabelled by a leader line — they read as a nudge. */

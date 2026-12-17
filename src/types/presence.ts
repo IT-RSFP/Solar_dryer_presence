@@ -23,7 +23,7 @@ export interface DistrictRow {
 }
 
 export interface FilterState {
-  fiscalYear: string; // "ALL" or "2022-23" | "2023-24" | "2024-25" | "2025-26"
+  fiscalYear: string; // "ALL" or "2019-22" | "2022-23" | "2023-24" | "2024-25" | "2025-26"
   dryerFamily: string; // "ALL" or DryerFamily
   customerSegment: string; // "ALL" or CustomerSegment
 }
