@@ -22,7 +22,7 @@ import type { DistrictRow, FilterState } from "./types/presence";
 const FAMILY_NAMES = ["Sahaj", "Samagra", "Agraj"];
 const SEGMENT_NAMES = ["Farmers", "FPOs", "Others"];
 
-const FISCAL_YEARS = ["ALL", "2022-23", "2023-24", "2024-25", "2025-26"];
+const FISCAL_YEARS = ["ALL", "2019-22","2022-23", "2023-24", "2024-25", "2025-26"];
 const FAMILIES = ["ALL", ...FAMILY_NAMES];
 const SEGMENTS = ["ALL", ...SEGMENT_NAMES];
 
