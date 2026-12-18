@@ -85,6 +85,13 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "andhra pradesh|ntr": "Vijayawada",
   "andhra pradesh|rangareddy": "Ranga Reddy",
   "andhra pradesh|sri satya sai": "Sri Sathya Sai",
+  // Sub-district / spelling variants that sit on the same map point as the
+  // main place: fold them into the visible dot instead of stacking two dots.
+  "andhra pradesh|mandal krishna": "Krishna",
+  "andhra pradesh|mandalntr": "Vijayawada",
+  "andhra pradesh|ongole": "Prakasam",
+  "andhra pradesh|yerramitta": "Tirupati",
+  "andhra pradesh|hanuman junction": "Bapulapadu",
   // Bihar
   "bihar|east darbhanga": "Darbhanga",
   // Chhattisgarh
@@ -101,6 +108,7 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "karnataka|kalaburgi": "Kalaburagi",
   // Gujarat
   "gujarat|ahemdabad": "Ahmedabad",
+  "gujarat|kucch": "Kutch",
   // Madhya Pradesh
   "madhya pradesh|shehdol": "Shahdol",
   "madhya pradesh|sihor": "Sehore",
@@ -111,6 +119,9 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "maharashtra|sambhajinagar": "Chhatrapati Sambhajinagar",
   "maharashtra|nasik": "Nashik",
   "maharashtra|sindudurg": "Sindhudurg",
+  "maharashtra|wardna": "Wardha",
+  "maharashtra|harangul khurd": "Latur",
+  "maharashtra|sirmour": "Yavatmal",
   // Meghalaya
   "meghalaya|shilong": "Shillong",
   // Odisha
@@ -139,9 +150,11 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "uttar pradesh|kausambhi": "Kaushambi",
   "uttar pradesh|mohaba": "Mahoba",
   "uttar pradesh|robertsganj": "Sonbhadra",
+  "uttar pradesh|mathurapura": "Mathura",
   // Uttarakhand
   "uttarakhand|pthoragarh": "Pithoragarh",
   "uttarakhand|garwal": "Pauri Garhwal",
+  "uttarakhand|sharanpur": "Dehradun",
   // West Bengal
   "west bengal|burdwan": "Purba Bardhaman",
 };
