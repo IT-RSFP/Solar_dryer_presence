@@ -335,6 +335,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
 
   // ── Punjab ──
   "IN-PB|Abohar": [74.2, 30.14],
+  "IN-PB|Chandigarh": [76.72, 30.7],
   "IN-PB|Tarn Taran": [74.93, 31.45],
   "IN-PB|Ludhiana": [75.86, 30.9],
   "IN-PB|KRISHNA NAGAR": [74.895, 31.633],
