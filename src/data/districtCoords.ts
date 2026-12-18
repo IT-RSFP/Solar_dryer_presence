@@ -457,6 +457,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-UK|Champawat": [80.09, 29.33],
   "IN-UK|Nainital": [79.46, 29.38],
   "IN-UK|Rudraprayag": [79.0, 30.28],
+  "IN-UK|Rudrapur": [79.4, 28.98],
   "IN-UK|Sharanpur": [78.05, 30.3],
   "IN-UK|GANDHIGRAM": [78.08, 30.36],
   "IN-UK|SRINAGAR GARHWAL": [78.79, 30.223],

@@ -20,8 +20,9 @@
  *     East/West never collapse together (and `w -> v` can't hide "west");
  *   - word counts must match, so "Ram Nagar" stays apart from "Ratnagiri"
  *     and "Ranga Reddy" from "Sangareddy";
- *   - edit-distance matching needs a consonant skeleton of 5+ on both sides,
- *     so short names like Jaipur/Jodhpur are never fuzzy-matched.
+ *   - edit-distance matching needs a consonant skeleton of 6+ on both sides,
+ *     so short names like Jaipur/Jodhpur and close pairs like
+ *     Rudrapur/Rudraprayag and Sangareddy/Rangareddy are never fuzzy-matched.
  *
  * Result: 14 groups merged, zero false merges.
  */
@@ -97,10 +98,12 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "karnataka|bangalore": "Bengaluru",
   "karnataka|chikkaballapuram": "Chikkaballapur",
   "karnataka|bangaluru": "Bengaluru",
+  "karnataka|kalaburgi": "Kalaburagi",
   // Gujarat
   "gujarat|ahemdabad": "Ahmedabad",
   // Madhya Pradesh
   "madhya pradesh|shehdol": "Shahdol",
+  "madhya pradesh|sihor": "Sehore",
   // Maharashtra — districts renamed in 2023
   "maharashtra|ahmednagar": "Ahilyanagar",
   "maharashtra|osmanabad": "Dharashiv",
@@ -124,6 +127,7 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "telangana|heydrabad": "Hyderabad",
   "telangana|mehboobnagar": "Mahabubnagar",
   "telangana|kv rangareddy": "Ranga Reddy",
+  "telangana|rangareddi": "Ranga Reddy",
   "telangana|rangareddy": "Ranga Reddy",
   // Uttar Pradesh
   "uttar pradesh|allahabad": "Prayagraj",
@@ -245,7 +249,7 @@ export function samePlace(a: string, b: string): boolean {
   if (skelA === skelB) return true;
 
   // Only fuzzy-match names long enough that one edit can't change the place.
-  if (skelA.length < 5 || skelB.length < 5) return false;
+  if (skelA.length < 6 || skelB.length < 6) return false;
   return levenshtein(skelA, skelB) <= 1;
 }
 
