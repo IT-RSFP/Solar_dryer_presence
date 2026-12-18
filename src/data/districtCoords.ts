@@ -57,6 +57,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AR|East Siang": [95.33, 28.07],
   "IN-AR|Changlang": [95.73, 27.13],
   "IN-AR|Papum Pare": [93.62, 27.17],
+  "IN-AR|Namsai": [95.87, 27.67],
 
   // ── Assam ──
   "IN-AS|Dibrugarh": [94.9, 27.47],
@@ -80,12 +81,14 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-BR|Purnea": [87.47, 25.78],
   "IN-BR|Rohtas": [84.02, 24.95],
   "IN-BR|Patna": [85.14, 25.59],
+  "IN-BR|Bhagalpur": [86.98, 25.24],
 
   // ── Chhattisgarh ──
   "IN-CG|Raipur": [81.63, 21.25],
   "IN-CG|Jashpur": [84.14, 22.89],
   "IN-CG|Bilaspur": [82.14, 22.08],
   "IN-CG|Surguja": [83.19, 23.12],
+  "IN-CG|Durg": [81.28, 21.19],
 
   // ── Delhi ──
   "IN-DL|Delhi": [77.21, 28.64],
@@ -111,6 +114,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-GJ|Kheda": [72.68, 22.75],
   "IN-GJ|Vadodara": [73.19, 22.31],
   "IN-GJ|Surat": [72.83, 21.17],
+  "IN-GJ|Junagarh": [70.46, 21.52],
 
   // ── Haryana ──
   "IN-HR|Faridabad": [77.31, 28.41],
@@ -124,6 +128,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-HP|Hamirpur": [76.52, 31.69],
   "IN-HP|Shimla": [77.17, 31.1],
   "IN-HP|Mandi": [76.93, 31.71],
+  "IN-HP|Salon": [77.10, 30.91],  
 
   // ── Jammu & Kashmir ──
   "IN-JK|Ramban": [75.24, 33.24],
@@ -135,6 +140,9 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-JK|Kathua": [75.52, 32.37],
   "IN-JK|Kupwara": [74.26, 34.53],
   "IN-JK|Tangdar": [74.0, 34.52],
+
+  // ── Ladakh ──
+  "IN-LA|Kargil": [76.13, 34.56],
 
   // ── Jharkhand ──
   "IN-JH|Ranchi": [85.33, 23.34],
@@ -165,6 +173,10 @@ const RAW_COORDS: Record<string, [number, number]> = {
   // ── Madhya Pradesh ──
   "IN-MP|Indore": [75.86, 22.72],
   "IN-MP|Dhar": [75.3, 22.6],
+  "IN-MP|Harda": [77.09, 22.34],
+  "IN-MP|Guna": [77.31, 24.65],
+  "IN-MP|Mandsaur": [75.07, 24.07],
+  "IN-MP|Neemuch": [74.87, 24.47],
   "IN-MP|Betul": [77.9, 21.91],
   "IN-MP|Bhopal": [77.41, 23.26],
   "IN-MP|Burhanpur": [76.23, 21.31],
@@ -279,6 +291,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-RJ|Sirohi": [72.86, 24.88],
   "IN-RJ|Sri Ganganagar": [73.88, 29.92],
   "IN-RJ|Newai": [75.9, 26.39],
+  "IN-RJ|Bharatpur": [77.49, 27.22],
 
   // ── Tamil Nadu ──
   "IN-TN|Nilgiris": [76.7, 11.41],
@@ -292,6 +305,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TN|Thoothukudi": [78.13, 8.76],
   "IN-TN|Natham": [78.22, 10.22],
   "IN-TN|Madurai": [78.12, 9.93],
+  "IN-TN|Krishnagiri": [78.21, 12.52],
+  "IN-TN|Villupuram": [79.49, 11.94],
 
   // ── Telangana ──
   "IN-TS|Nizamabad": [78.09, 18.67],
@@ -310,6 +325,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TS|Zahirabad": [77.61, 17.68],
   "IN-TS|Warangal": [79.59, 17.97],
   "IN-TS|Karimnagar": [79.13, 18.44],
+  "IN-TS|Kumuram Bheem,": [79.28, 19.36],
 
   // ── Tripura ──
   "IN-TR|Amarpur": [91.65, 23.53],
