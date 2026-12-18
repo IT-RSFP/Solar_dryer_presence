@@ -129,6 +129,8 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "telangana|kv rangareddy": "Ranga Reddy",
   "telangana|rangareddi": "Ranga Reddy",
   "telangana|rangareddy": "Ranga Reddy",
+  // Puducherry
+  "puducherry|pondicherry": "Puducherry",
   // Uttar Pradesh
   "uttar pradesh|allahabad": "Prayagraj",
   "uttar pradesh|prayaraj": "Prayagraj",
@@ -146,6 +148,15 @@ const DISTRICT_ALIASES: Record<string, string> = {
 
 /** The label for rows whose district could not be traced to a place. */
 export const UNSPECIFIED = "Unspecified";
+
+/**
+ * Union territories whose own name is also a real district/city in the data.
+ * A row like "Chandigarh | Chandigarh" names a place and must be plotted, not
+ * collapsed into the Unspecified bucket the way a state-level placeholder is.
+ * Goa is deliberately not here: the state has North Goa and South Goa, so a
+ * bare "Goa" row really has no district recorded.
+ */
+const CITY_STATES = new Set(["chandigarh", "delhi", "puducherry"]);
 
 /** Values that mean "district not recorded" rather than naming a place. */
 const PLACEHOLDERS = new Set([
@@ -295,7 +306,11 @@ export function aggregateDistricts(
     const raw = (row.district_or_city ?? "").trim();
     const base = baseForm(raw);
 
-    if (!base || PLACEHOLDERS.has(base) || base === stateBase) {
+    if (
+      !base ||
+      PLACEHOLDERS.has(base) ||
+      (base === stateBase && !CITY_STATES.has(stateBase))
+    ) {
       if (!unspecified) {
         unspecified = {
           district: UNSPECIFIED,
