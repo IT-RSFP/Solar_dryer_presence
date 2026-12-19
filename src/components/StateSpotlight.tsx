@@ -97,6 +97,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
       const r = 4 + Math.sqrt(district.units / maxUnits) * 10;
       placed.push({ ...district, x: point[0], y: point[1], r });
     }
+    console.log(missing)
 
     // Biggest first in the DOM so small dots sit on top and stay hoverable.
     placed.sort((a, b) => b.r - a.r);

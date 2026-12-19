@@ -20,9 +20,8 @@
  *     East/West never collapse together (and `w -> v` can't hide "west");
  *   - word counts must match, so "Ram Nagar" stays apart from "Ratnagiri"
  *     and "Ranga Reddy" from "Sangareddy";
- *   - edit-distance matching needs a consonant skeleton of 6+ on both sides,
- *     so short names like Jaipur/Jodhpur and close pairs like
- *     Rudrapur/Rudraprayag and Sangareddy/Rangareddy are never fuzzy-matched.
+ *   - edit-distance matching needs a consonant skeleton of 5+ on both sides,
+ *     so short names like Jaipur/Jodhpur are never fuzzy-matched.
  *
  * Result: 14 groups merged, zero false merges.
  */
@@ -85,13 +84,6 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "andhra pradesh|ntr": "Vijayawada",
   "andhra pradesh|rangareddy": "Ranga Reddy",
   "andhra pradesh|sri satya sai": "Sri Sathya Sai",
-  // Sub-district / spelling variants that sit on the same map point as the
-  // main place: fold them into the visible dot instead of stacking two dots.
-  "andhra pradesh|mandal krishna": "Krishna",
-  "andhra pradesh|mandalntr": "Vijayawada",
-  "andhra pradesh|ongole": "Prakasam",
-  "andhra pradesh|yerramitta": "Tirupati",
-  "andhra pradesh|hanuman junction": "Bapulapadu",
   // Bihar
   "bihar|east darbhanga": "Darbhanga",
   // Chhattisgarh
@@ -105,13 +97,10 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "karnataka|bangalore": "Bengaluru",
   "karnataka|chikkaballapuram": "Chikkaballapur",
   "karnataka|bangaluru": "Bengaluru",
-  "karnataka|kalaburgi": "Kalaburagi",
   // Gujarat
   "gujarat|ahemdabad": "Ahmedabad",
-  "gujarat|kucch": "Kutch",
   // Madhya Pradesh
   "madhya pradesh|shehdol": "Shahdol",
-  "madhya pradesh|sihor": "Sehore",
   // Maharashtra — districts renamed in 2023
   "maharashtra|ahmednagar": "Ahilyanagar",
   "maharashtra|osmanabad": "Dharashiv",
@@ -119,9 +108,6 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "maharashtra|sambhajinagar": "Chhatrapati Sambhajinagar",
   "maharashtra|nasik": "Nashik",
   "maharashtra|sindudurg": "Sindhudurg",
-  "maharashtra|wardna": "Wardha",
-  "maharashtra|harangul khurd": "Latur",
-  "maharashtra|sirmour": "Yavatmal",
   // Meghalaya
   "meghalaya|shilong": "Shillong",
   // Odisha
@@ -138,10 +124,7 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "telangana|heydrabad": "Hyderabad",
   "telangana|mehboobnagar": "Mahabubnagar",
   "telangana|kv rangareddy": "Ranga Reddy",
-  "telangana|rangareddi": "Ranga Reddy",
   "telangana|rangareddy": "Ranga Reddy",
-  // Puducherry
-  "puducherry|pondicherry": "Puducherry",
   // Uttar Pradesh
   "uttar pradesh|allahabad": "Prayagraj",
   "uttar pradesh|prayaraj": "Prayagraj",
@@ -150,26 +133,15 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "uttar pradesh|kausambhi": "Kaushambi",
   "uttar pradesh|mohaba": "Mahoba",
   "uttar pradesh|robertsganj": "Sonbhadra",
-  "uttar pradesh|mathurapura": "Mathura",
   // Uttarakhand
   "uttarakhand|pthoragarh": "Pithoragarh",
   "uttarakhand|garwal": "Pauri Garhwal",
-  "uttarakhand|sharanpur": "Dehradun",
   // West Bengal
   "west bengal|burdwan": "Purba Bardhaman",
 };
 
 /** The label for rows whose district could not be traced to a place. */
 export const UNSPECIFIED = "Unspecified";
-
-/**
- * Union territories whose own name is also a real district/city in the data.
- * A row like "Chandigarh | Chandigarh" names a place and must be plotted, not
- * collapsed into the Unspecified bucket the way a state-level placeholder is.
- * Goa is deliberately not here: the state has North Goa and South Goa, so a
- * bare "Goa" row really has no district recorded.
- */
-const CITY_STATES = new Set(["chandigarh", "delhi", "puducherry"]);
 
 /** Values that mean "district not recorded" rather than naming a place. */
 const PLACEHOLDERS = new Set([
@@ -273,7 +245,7 @@ export function samePlace(a: string, b: string): boolean {
   if (skelA === skelB) return true;
 
   // Only fuzzy-match names long enough that one edit can't change the place.
-  if (skelA.length < 6 || skelB.length < 6) return false;
+  if (skelA.length < 5 || skelB.length < 5) return false;
   return levenshtein(skelA, skelB) <= 1;
 }
 
@@ -319,11 +291,7 @@ export function aggregateDistricts(
     const raw = (row.district_or_city ?? "").trim();
     const base = baseForm(raw);
 
-    if (
-      !base ||
-      PLACEHOLDERS.has(base) ||
-      (base === stateBase && !CITY_STATES.has(stateBase))
-    ) {
+    if (!base || PLACEHOLDERS.has(base) || base === stateBase) {
       if (!unspecified) {
         unspecified = {
           district: UNSPECIFIED,
