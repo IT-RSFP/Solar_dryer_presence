@@ -8,16 +8,15 @@
  * part of a state; they are NOT survey-grade, and the long tail of villages
  * in the source sheets has no entry at all.
  *
- * Replacing this file is the intended path: swap in a geocoded table (or a
- * `latitude`/`longitude` column on v_district_presence) and the map picks it
- * up with no component changes. Anything missing here is reported in the UI as
- * "not mapped" rather than being silently dropped, and any coordinate that
- * falls outside the selected state's border is rejected at render time — so a
- * mis-stated row (e.g. a Telangana district filed under Andhra Pradesh) can
- * never draw a dot in the wrong place.
+ * Anything missing here is reported in the UI as "not mapped", and any
+ * coordinate that falls outside the selected state's border is rejected at
+ * render time — so a mis-stated row can never draw a dot in the wrong place.
  *
  * Keys are `<state ISO code>|<district name as spelled here>`; lookup is
  * spelling-insensitive via the same normalisation used for de-duplication.
+ *
+ * State codes: this table uses IN-TS, IN-CG, IN-UK. The lookup also accepts
+ * IN-TG, IN-CT, IN-UT (see STATE_CODE_ALIASES), so either set works.
  */
 
 import { districtKey } from "../lib/districtNames";
@@ -52,12 +51,35 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AP|Nagari": [79.59, 13.32],
   "IN-AP|Tangutur": [80.05, 15.25],
   "IN-AP|Nizampatnam": [80.66, 15.9],
+  "IN-AP|Vontimitta": [79.026, 14.396],
+  "IN-AP|Madugulam": [82.815, 17.916],
+  "IN-AP|Yerramitta": [79.429, 13.644],
+  "IN-AP|Tanuka WG": [81.676, 16.753],
+  "IN-AP|Bapulapadu": [80.953, 16.633],
+  "IN-AP|Chennekothapalli": [77.629, 14.285],
+  "IN-AP|Ongole": [80.05, 15.506],
+  "IN-AP|GODAVARI": [81.715, 16.996],
+  // Corrected: Vijayalakshmipuram is in the Nagari area (Chittoor district).
+  "IN-AP|VIJAYALAKSHMIPURAM": [79.58, 13.33],
+  // Corrected latitude.
+  "IN-AP|Nidadavolu Mandal": [81.67, 16.91],
+  "IN-AP|Ghantashala": [80.946, 16.17],
+  "IN-AP|Kollipara": [80.75, 16.289],
+  "IN-AP|Para Vada": [83.084, 17.629],
+  "IN-AP|Rangampeta": [81.985, 17.084],
+  "IN-AP|Hanuman Junction": [80.972, 16.636],
+  "IN-AP|Machavaram": [79.867, 16.571],
+  // Corrected latitude (was 17.113, which falls across the Telangana border).
+  "IN-AP|Tiruvuru": [80.61, 16.9],
+  "IN-AP|Manglari": [80.569, 16.432],
+  "IN-AP|Kalikiri": [78.802, 13.648],
+  "IN-AP|Gajulamandyam": [79.6, 13.63],
 
   // ── Arunachal Pradesh ──
   "IN-AR|East Siang": [95.33, 28.07],
   "IN-AR|Changlang": [95.73, 27.13],
   "IN-AR|Papum Pare": [93.62, 27.17],
-  "IN-AR|Namsai": [95.87, 27.67],
+  "IN-AR|Namsai": [96.016, 27.714],
 
   // ── Assam ──
   "IN-AS|Dibrugarh": [94.9, 27.47],
@@ -66,6 +88,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AS|Golaghat": [93.96, 26.51],
   "IN-AS|Karbi Anglong": [93.43, 25.84],
   "IN-AS|Hojai": [92.86, 26.0],
+  "IN-AS|Mujali": [92.68, 26.35],
+  "IN-AS|Silchar": [92.788, 24.83],
 
   // ── Bihar ──
   "IN-BR|Nalanda": [85.52, 25.2],
@@ -81,14 +105,18 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-BR|Purnea": [87.47, 25.78],
   "IN-BR|Rohtas": [84.02, 24.95],
   "IN-BR|Patna": [85.14, 25.59],
-  "IN-BR|Bhagalpur": [86.98, 25.24],
+  "IN-BR|BHAGALPUR": [87.13, 25.286],
+  "IN-BR|Chakai": [86.413, 24.54],
+
+  // ── Chandigarh ──
+  "IN-CH|Chandigarh": [76.78, 30.73],
 
   // ── Chhattisgarh ──
   "IN-CG|Raipur": [81.63, 21.25],
   "IN-CG|Jashpur": [84.14, 22.89],
   "IN-CG|Bilaspur": [82.14, 22.08],
   "IN-CG|Surguja": [83.19, 23.12],
-  "IN-CG|Durg": [81.28, 21.19],
+  "IN-CG|Durg": [81.401, 21.198],
 
   // ── Delhi ──
   "IN-DL|Delhi": [77.21, 28.64],
@@ -107,6 +135,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-GJ|Amreli": [71.22, 21.6],
   "IN-GJ|Jamnagar": [70.07, 22.47],
   "IN-GJ|Kutch": [69.86, 23.25],
+  "IN-GJ|KUCCH": [69.86, 23.25],
+  "IN-GJ|junagarh": [70.333, 21.25],
   "IN-GJ|Rajkot": [70.8, 22.3],
   "IN-GJ|Valsad": [72.93, 20.61],
   "IN-GJ|Anand": [72.93, 22.56],
@@ -114,7 +144,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-GJ|Kheda": [72.68, 22.75],
   "IN-GJ|Vadodara": [73.19, 22.31],
   "IN-GJ|Surat": [72.83, 21.17],
-  "IN-GJ|Junagarh": [70.46, 21.52],
+  "IN-GJ|Suraj": [72.309, 23.39],
+  "IN-GJ|Pali": [72.317, 23.748],
 
   // ── Haryana ──
   "IN-HR|Faridabad": [77.31, 28.41],
@@ -122,13 +153,14 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-HR|Panchkula": [76.86, 30.69],
   "IN-HR|Ambala": [76.78, 30.38],
   "IN-HR|Sonipat": [77.02, 28.99],
+  "IN-HR|Sirohi": [77.18, 28.321],
 
   // ── Himachal Pradesh ──
   "IN-HP|Kullu": [77.11, 31.96],
   "IN-HP|Hamirpur": [76.52, 31.69],
   "IN-HP|Shimla": [77.17, 31.1],
   "IN-HP|Mandi": [76.93, 31.71],
-  "IN-HP|Salon": [77.10, 30.91],  
+  "IN-HP|Salon": [76.121, 32.629],
 
   // ── Jammu & Kashmir ──
   "IN-JK|Ramban": [75.24, 33.24],
@@ -169,19 +201,23 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-KA|Udupi": [74.75, 13.34],
   "IN-KA|Kampli": [76.6, 15.4],
   "IN-KA|Belagavi": [74.5, 15.85],
+  "IN-KA|KOTTUR": [76.225, 14.824],
+  "IN-KA|Dumba Colony": [75.01, 15.46],
+  "IN-KA|SULIKUNTE": [78.119, 13.039],
+  "IN-KA|Kadampur": [75.695, 16.211],
+
+  // ── Kerala ──
+  "IN-KL|Kadappilaril": [76.52, 9.59],
 
   // ── Madhya Pradesh ──
   "IN-MP|Indore": [75.86, 22.72],
   "IN-MP|Dhar": [75.3, 22.6],
-  "IN-MP|Harda": [77.09, 22.34],
-  "IN-MP|Guna": [77.31, 24.65],
-  "IN-MP|Mandsaur": [75.07, 24.07],
-  "IN-MP|Neemuch": [74.87, 24.47],
   "IN-MP|Betul": [77.9, 21.91],
   "IN-MP|Bhopal": [77.41, 23.26],
   "IN-MP|Burhanpur": [76.23, 21.31],
   "IN-MP|Dewas": [76.06, 22.96],
   "IN-MP|Narmadapuram": [77.72, 22.75],
+  "IN-MP|Harda": [76.94, 22.34],
   "IN-MP|Sehore": [77.08, 23.2],
   "IN-MP|Shahdol": [81.36, 23.29],
   "IN-MP|Alirajpur": [74.36, 22.31],
@@ -201,6 +237,14 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-MP|Vidisha": [77.81, 23.52],
   "IN-MP|Petlawad": [74.8, 23.01],
   "IN-MP|Narsinghgarh": [77.09, 23.71],
+  "IN-MP|Mandsaur": [75.386, 24.263],
+  "IN-MP|Mahindpur": [75.636, 23.515],
+  "IN-MP|Mhow": [75.769, 22.559],
+  "IN-MP|GUNA": [77.26, 24.5],
+  "IN-MP|BADNAWAR": [75.207, 23.023],
+  "IN-MP|Bina": [78.185, 24.171],
+  "IN-MP|Kanasiya": [76.137, 23.302],
+  "IN-MP|NEEMUCH": [75.183, 24.631],
 
   // ── Maharashtra ──
   "IN-MH|Dhule": [74.78, 20.9],
@@ -241,6 +285,20 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-MH|Chandrapur": [79.3, 19.95],
   "IN-MH|Lonere": [73.27, 18.16],
   "IN-MH|Molgi": [74.09, 21.65],
+  "IN-MH|Ahergaon": [75.285, 17.984],
+  "IN-MH|Harangul Khurd": [76.57, 18.4],
+  "IN-MH|CHIPLUN": [73.516, 17.525],
+  "IN-MH|Panchgani": [73.799, 17.924],
+  "IN-MH|MASOLI": [74.175, 16.107],
+  "IN-MH|Jaipur": [76.288, 20.683],
+  "IN-MH|Ram Nagar": [76.63, 20.602],
+  "IN-MH|Varkhunti": [73.25, 19.45],
+  // NOTE: Sirmour copies Yavatmal's point — verify what place this really is.
+  "IN-MH|Sirmour": [78.13, 20.39],
+  "IN-MH|Padwar": [79.0, 20.9],
+  "IN-MH|Wardna": [78.6, 20.74],
+  "IN-MH|RAHATA": [74.48, 19.717],
+  "IN-MH|Bhimandi": [73.06, 19.3],
 
   // ── Manipur ──
   "IN-MN|Imphal": [93.94, 24.82],
@@ -270,11 +328,22 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-OD|Mayurbhanj": [86.73, 21.93],
   "IN-OD|Angul": [85.1, 20.84],
   "IN-OD|Sambalpur": [83.97, 21.47],
+  "IN-OD|Banara": [85.9, 20.5],
+  "IN-OD|Thakurmunda": [86.105, 21.569],
+  "IN-OD|Kankadahada": [85.6, 21.06],
+  "IN-OD|Adapada": [84.645, 19.453],
+  "IN-OD|Chendipada": [84.87, 21.07],
 
   // ── Punjab ──
   "IN-PB|Abohar": [74.2, 30.14],
+  "IN-PB|Chandigarh": [76.72, 30.7],
   "IN-PB|Tarn Taran": [74.93, 31.45],
   "IN-PB|Ludhiana": [75.86, 30.9],
+  "IN-PB|KRISHNA NAGAR": [74.895, 31.633],
+
+  // ── Puducherry ──
+  "IN-PY|Puducherry": [79.81, 11.94],
+  "IN-PY|Pondicherry": [79.81, 11.94],
 
   // ── Rajasthan ──
   "IN-RJ|Kota": [75.84, 25.21],
@@ -291,7 +360,9 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-RJ|Sirohi": [72.86, 24.88],
   "IN-RJ|Sri Ganganagar": [73.88, 29.92],
   "IN-RJ|Newai": [75.9, 26.39],
-  "IN-RJ|Bharatpur": [77.49, 27.22],
+  "IN-RJ|Bharatpur": [77.292, 27.025],
+  "IN-RJ|Raipur": [74.161, 25.401],
+  "IN-RJ|Kishangarh": [74.861, 26.589],
 
   // ── Tamil Nadu ──
   "IN-TN|Nilgiris": [76.7, 11.41],
@@ -305,8 +376,13 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TN|Thoothukudi": [78.13, 8.76],
   "IN-TN|Natham": [78.22, 10.22],
   "IN-TN|Madurai": [78.12, 9.93],
-  "IN-TN|Krishnagiri": [78.21, 12.52],
-  "IN-TN|Villupuram": [79.49, 11.94],
+  "IN-TN|Krishnagiri": [78.009, 12.515],
+  "IN-TN|VILLUPURAM": [79.495, 11.94],
+  "IN-TN|Chengam Road": [79.054, 12.217],
+  "IN-TN|Natteri": [79.499, 12.825],
+  "IN-TN|Coonoor": [76.8, 11.35],
+  // NOTE: "Tripura" in Tamil Nadu is probably Tiruppur — verify the real name.
+  "IN-TN|Tripura": [78.5, 11.5],
 
   // ── Telangana ──
   "IN-TS|Nizamabad": [78.09, 18.67],
@@ -325,7 +401,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TS|Zahirabad": [77.61, 17.68],
   "IN-TS|Warangal": [79.59, 17.97],
   "IN-TS|Karimnagar": [79.13, 18.44],
-  "IN-TS|Kumuram Bheem,": [79.28, 19.36],
+  "IN-TS|Kumuram Bheem": [79.422, 19.334],
+  "IN-TS|Shahpur": [78.17, 18.896],
 
   // ── Tripura ──
   "IN-TR|Amarpur": [91.65, 23.53],
@@ -363,6 +440,15 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-UP|Bulandshahr": [77.86, 28.41],
   "IN-UP|Ghosi": [83.52, 26.05],
   "IN-UP|Sumerpur": [80.19, 25.88],
+  "IN-UP|Subhash Nagar": [82.149, 26.776],
+  "IN-UP|Rajipur": [79.58, 27.39],
+  "IN-UP|Sukrauli": [82.36, 26.856],
+  "IN-UP|Fatehabad": [78.207, 27.028],
+  "IN-UP|Mathurapura": [77.67, 27.49],
+  "IN-UP|Mehnazpur": [80.5, 26.5],
+  "IN-UP|Gangapur": [82.874, 25.293],
+  "IN-UP|Sumerpur, Hamirpur": [80.16, 25.826],
+  "IN-UP|Bishambhara": [77.537, 27.815],
 
   // ── Uttarakhand ──
   "IN-UK|Dehradun": [78.03, 30.32],
@@ -374,6 +460,11 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-UK|Champawat": [80.09, 29.33],
   "IN-UK|Nainital": [79.46, 29.38],
   "IN-UK|Rudraprayag": [79.0, 30.28],
+  "IN-UK|Rudrapur": [79.4, 28.98],
+  "IN-UK|Sharanpur": [78.05, 30.3],
+  "IN-UK|GANDHIGRAM": [78.08, 30.36],
+  "IN-UK|SRINAGAR GARHWAL": [78.79, 30.223],
+  "IN-UK|Mandi": [78.064, 30.572],
 
   // ── West Bengal ──
   "IN-WB|Kolkata": [88.36, 22.57],
@@ -381,7 +472,21 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-WB|Darjeeling": [88.26, 27.04],
   "IN-WB|Purba Bardhaman": [87.86, 23.25],
   "IN-WB|Nabadwip": [88.37, 23.41],
+  "IN-WB|Siliguri": [88.431, 26.716],
+  "IN-WB|Jagannathpur": [88.262, 22.477],
 };
+
+/**
+ * Current ISO 3166-2 codes -> the codes used as keys above. Lets the lookup
+ * work whether the map data says IN-TG or IN-TS, IN-CT or IN-CG, IN-UT or IN-UK.
+ */
+const STATE_CODE_ALIASES: Record<string, string> = {
+  "IN-TG": "IN-TS",
+  "IN-CT": "IN-CG",
+  "IN-UT": "IN-UK",
+};
+
+const canonicalState = (code: string): string => STATE_CODE_ALIASES[code] ?? code;
 
 /** Spelling-insensitive index, built once at module load. */
 const INDEX = new Map<string, [number, number]>();
@@ -398,11 +503,14 @@ export function lookupDistrictCoords(
   stateCode: string,
   names: string[]
 ): [number, number] | null {
+  const code = canonicalState(stateCode);
   for (const name of names) {
-    const hit = INDEX.get(districtKey(stateCode, name));
+    const hit = INDEX.get(districtKey(code, name));
     if (hit) return hit;
   }
   return null;
 }
 
 export const MAPPED_DISTRICT_COUNT = INDEX.size;
+
+// .
