@@ -8,16 +8,15 @@
  * part of a state; they are NOT survey-grade, and the long tail of villages
  * in the source sheets has no entry at all.
  *
- * Replacing this file is the intended path: swap in a geocoded table (or a
- * `latitude`/`longitude` column on v_district_presence) and the map picks it
- * up with no component changes. Anything missing here is reported in the UI as
- * "not mapped" rather than being silently dropped, and any coordinate that
- * falls outside the selected state's border is rejected at render time — so a
- * mis-stated row (e.g. a Telangana district filed under Andhra Pradesh) can
- * never draw a dot in the wrong place.
+ * Anything missing here is reported in the UI as "not mapped", and any
+ * coordinate that falls outside the selected state's border is rejected at
+ * render time — so a mis-stated row can never draw a dot in the wrong place.
  *
  * Keys are `<state ISO code>|<district name as spelled here>`; lookup is
  * spelling-insensitive via the same normalisation used for de-duplication.
+ *
+ * State codes: this table uses IN-TS, IN-CG, IN-UK. The lookup also accepts
+ * IN-TG, IN-CT, IN-UT (see STATE_CODE_ALIASES), so either set works.
  */
 
 import { districtKey } from "../lib/districtNames";
@@ -60,17 +59,18 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AP|Chennekothapalli": [77.629, 14.285],
   "IN-AP|Ongole": [80.05, 15.506],
   "IN-AP|GODAVARI": [81.715, 16.996],
-  "IN-AP|VIJAYALAKSHMIPURAM": [80.434, 15.819],
-  "IN-AP|Nidadavolu Mandal": [81.668, 16.996],
+  // Corrected: Vijayalakshmipuram is in the Nagari area (Chittoor district).
+  "IN-AP|VIJAYALAKSHMIPURAM": [79.58, 13.33],
+  // Corrected latitude.
+  "IN-AP|Nidadavolu Mandal": [81.67, 16.91],
   "IN-AP|Ghantashala": [80.946, 16.17],
   "IN-AP|Kollipara": [80.75, 16.289],
   "IN-AP|Para Vada": [83.084, 17.629],
-  "IN-AP|Mandal Krishna": [81.13, 16.17],
   "IN-AP|Rangampeta": [81.985, 17.084],
   "IN-AP|Hanuman Junction": [80.972, 16.636],
-  "IN-AP|Mandalntr": [80.65, 16.51],
   "IN-AP|Machavaram": [79.867, 16.571],
-  "IN-AP|Tiruvuru": [80.611, 17.113],
+  // Corrected latitude (was 17.113, which falls across the Telangana border).
+  "IN-AP|Tiruvuru": [80.61, 16.9],
   "IN-AP|Manglari": [80.569, 16.432],
   "IN-AP|Kalikiri": [78.802, 13.648],
   "IN-AP|Gajulamandyam": [79.6, 13.63],
@@ -293,6 +293,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-MH|Jaipur": [76.288, 20.683],
   "IN-MH|Ram Nagar": [76.63, 20.602],
   "IN-MH|Varkhunti": [73.25, 19.45],
+  // NOTE: Sirmour copies Yavatmal's point — verify what place this really is.
   "IN-MH|Sirmour": [78.13, 20.39],
   "IN-MH|Padwar": [79.0, 20.9],
   "IN-MH|Wardna": [78.6, 20.74],
@@ -380,6 +381,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TN|Chengam Road": [79.054, 12.217],
   "IN-TN|Natteri": [79.499, 12.825],
   "IN-TN|Coonoor": [76.8, 11.35],
+  // NOTE: "Tripura" in Tamil Nadu is probably Tiruppur — verify the real name.
   "IN-TN|Tripura": [78.5, 11.5],
 
   // ── Telangana ──
@@ -474,6 +476,18 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-WB|Jagannathpur": [88.262, 22.477],
 };
 
+/**
+ * Current ISO 3166-2 codes -> the codes used as keys above. Lets the lookup
+ * work whether the map data says IN-TG or IN-TS, IN-CT or IN-CG, IN-UT or IN-UK.
+ */
+const STATE_CODE_ALIASES: Record<string, string> = {
+  "IN-TG": "IN-TS",
+  "IN-CT": "IN-CG",
+  "IN-UT": "IN-UK",
+};
+
+const canonicalState = (code: string): string => STATE_CODE_ALIASES[code] ?? code;
+
 /** Spelling-insensitive index, built once at module load. */
 const INDEX = new Map<string, [number, number]>();
 for (const [key, coords] of Object.entries(RAW_COORDS)) {
@@ -489,11 +503,12 @@ export function lookupDistrictCoords(
   stateCode: string,
   names: string[]
 ): [number, number] | null {
+  const code = canonicalState(stateCode);
   for (const name of names) {
-    const hit = INDEX.get(districtKey(stateCode, name));
+    const hit = INDEX.get(districtKey(code, name));
     if (hit) return hit;
   }
   return null;
 }
 
-export const MAPPED_DISTRICT_COUNT = INDEX.size;
+export const MAPPED_DISTRICT_COUNT = INDEX.size;  

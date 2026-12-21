@@ -12,6 +12,9 @@ import { lookupDistrictCoords } from "../data/districtCoords";
  */
 export const SPOTLIGHT_EXIT_MS = 520;
 
+/** Set to false once the map looks right, to silence the console output. */
+const DEBUG_MAPPING = true;
+
 interface StateSpotlightProps {
   feature: StateFeature;
   stateCode: string;
@@ -25,23 +28,74 @@ interface StateSpotlightProps {
   onClose: () => void;
 }
 
-/**
- * Card drawing surface. The card itself is sized with CSS; this is the viewBox.
- *
- * Sized so the rendered card (header + this box at the card's width + footer)
- * still clears the 540px map panel: at the 540px card width the SVG renders
- * ~353px tall, leaving room for the ~99px header and ~37px footer.
- */
 const CARD_W = 520;
 const CARD_H = 340;
 const PAD = 14;
 /** Room under the outline for the "n not mapped" note. */
 const BOTTOM_GUTTER = 8;
 
+/**
+ * The state outline is simplified, so coastal and border towns can fall just
+ * outside it. A point counts as inside if it, or any of 8 points about 6 km
+ * around it, is inside. Far smaller than a state, so a place filed under the
+ * wrong state is still rejected.
+ */
+const NUDGE_DEG = 0.06;
+
+function insideWithTolerance(
+  feature: StateFeature,
+  [lon, lat]: [number, number]
+): boolean {
+  if (geoContains(feature, [lon, lat])) return true;
+  for (let a = 0; a < 8; a++) {
+    const t = (a * Math.PI) / 4;
+    if (
+      geoContains(feature, [
+        lon + NUDGE_DEG * Math.cos(t),
+        lat + NUDGE_DEG * Math.sin(t),
+      ])
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 interface PlottedDistrict extends DistrictAggregate {
   x: number;
   y: number;
   r: number;
+}
+
+interface MissingDistrict extends DistrictAggregate {
+  reason: string;
+}
+
+/**
+ * Every state you open adds its unmapped places here. In the browser console
+ * run `unmappedReport()` to print one table covering all states opened so far.
+ */
+const UNMAPPED_REPORT: Record<
+  string,
+  { stateName: string; places: { district: string; units: number; reason: string }[] }
+> = {};
+
+if (typeof window !== "undefined") {
+  (window as any).unmappedReport = () => {
+    const rows = Object.entries(UNMAPPED_REPORT).flatMap(([code, entry]) =>
+      entry.places.map((p) => ({
+        state: entry.stateName,
+        stateCode: code,
+        district: p.district,
+        units: p.units,
+        reason: p.reason,
+      }))
+    );
+    rows.sort((a, b) => a.state.localeCompare(b.state) || b.units - a.units);
+    // eslint-disable-next-line no-console
+    console.table(rows);
+    return rows;
+  };
 }
 
 export const StateSpotlight: React.FC<StateSpotlightProps> = ({
@@ -56,6 +110,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
   onClose,
 }) => {
   const [hovered, setHovered] = useState<PlottedDistrict | null>(null);
+
 
   const { outlinePath, plotted, unmapped } = useMemo(() => {
     // Fit this one state to the card, whatever its shape or size.
@@ -72,7 +127,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
     const maxUnits = named.reduce((m, d) => Math.max(m, d.units), 0) || 1;
 
     const placed: PlottedDistrict[] = [];
-    const missing: DistrictAggregate[] = [];
+    const missing: MissingDistrict[] = [];
 
     for (const district of named) {
       const coords = lookupDistrictCoords(stateCode, [
@@ -80,16 +135,20 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
         ...district.variants,
       ]);
 
-      // No coordinate yet, or the row is filed under the wrong state — either
-      // way, never draw a dot outside this state's border.
-      if (!coords || !geoContains(feature, coords)) {
-        missing.push(district);
+      if (!coords) {
+        missing.push({ ...district, reason: "no coordinates" });
+        continue;
+      }
+
+      // Never draw a dot outside this state's border (wrong-state rows).
+      if (!insideWithTolerance(feature, coords)) {
+        missing.push({ ...district, reason: "outside state border" });
         continue;
       }
 
       const point = projection(coords);
       if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) {
-        missing.push(district);
+        missing.push({ ...district, reason: "projection failed" });
         continue;
       }
 
@@ -97,7 +156,42 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
       const r = 4 + Math.sqrt(district.units / maxUnits) * 10;
       placed.push({ ...district, x: point[0], y: point[1], r });
     }
-    console.log(missing)
+        // Count the rows with no district recorded as one "not mapped" entry.
+    const unspecifiedRow = districts.find((d) => d.unspecified && d.units > 0);
+    if (unspecifiedRow) {
+      missing.push({
+        ...unspecifiedRow,
+        district: "Unspecified (no district)",
+        reason: "no district recorded",
+      });
+    }
+
+    // Biggest first in the list too.
+    missing.sort((a, b) => b.units - a.units);
+
+    UNMAPPED_REPORT[stateCode] = {
+      stateName,
+      places: missing.map((m) => ({
+        district: m.district,
+        units: m.units,
+        reason: m.reason,
+      })),
+    };
+
+    if (DEBUG_MAPPING) {
+      // eslint-disable-next-line no-console
+      console.log(`[StateSpotlight] ${stateCode} ${stateName}`, {
+        plotted: placed.map((p) => p.district),
+        notMapped: missing.map((m) => `${m.district}: ${m.reason}`),
+        unspecified: districts
+          .filter((d) => d.unspecified)
+          .map((d) => ({ units: d.units, raw: d.variants })),
+        zeroUnits: districts
+          .filter((d) => !d.unspecified && d.units <= 0)
+          .map((d) => d.district),
+        allDistricts: districts.map((d) => `${d.district} (${d.units})`),
+      });
+    }
 
     // Biggest first in the DOM so small dots sit on top and stay hoverable.
     placed.sort((a, b) => b.r - a.r);
@@ -107,7 +201,7 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
       plotted: placed,
       unmapped: missing,
     };
-  }, [feature, districts, stateCode]);
+  }, [feature, districts, stateCode, stateName]);
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center p-4 pointer-events-none">
@@ -263,23 +357,20 @@ export const StateSpotlight: React.FC<StateSpotlightProps> = ({
           )}
         </div>
 
+        
+
         {/* Footer */}
-        <div className="px-5 py-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-          <span>
-            <strong className="text-slate-700">{plotted.length}</strong>{" "}
-            {plotted.length === 1 ? "location" : "locations"} plotted
-          </span>
-          {unmapped.length > 0 && (
-            <span
-              className="text-slate-400"
-              title={`No coordinates yet: ${unmapped
-                .map((d) => d.district)
-                .join(", ")}`}
-            >
-              {unmapped.length} not mapped
-            </span>
-          )}
-        </div>
+<div className="px-5 py-2.5 border-t border-slate-100 flex items-center justify-between gap-3 text-[11px] text-slate-500">
+  <span>
+    <strong className="text-slate-700">{plotted.length}</strong>{" "}
+    {plotted.length === 1 ? "location" : "locations"} plotted
+  </span>
+  {unmapped.length > 0 && (
+    <span className="text-slate-400">
+      <strong className="text-slate-600">{unmapped.length}</strong> not mapped
+    </span>
+  )}
+</div>
       </div>
     </div>
   );

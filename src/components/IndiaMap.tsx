@@ -286,11 +286,11 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
   const isSpotlightOpen = spotlight !== null && !exiting;
 
   return (
-    <div className="relative w-full h-135 bg-gradient-to-b from-slate-50 to-white overflow-hidden flex items-center justify-center">
+    <div className="relative w-full h-135 'bg-gradient-to-b' from-slate-50 to-white overflow-hidden flex items-center justify-center">
       <ComposableMap
         projection="geoMercator"
         projectionConfig={{ scale: 950, center: [82.8, 22.5] }}
-        className={`w-full h-full transition-all duration-[600ms] ease-out ${
+        className={`w-full h-full transition-all duration-600ms ease-out ${
           isSpotlightOpen ? "opacity-35 blur-[1.5px] scale-[0.97]" : ""
         }`}
       >
@@ -507,7 +507,7 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
             ? `Hide the ${dots.length} district markers`
             : `Show a marker at each of the ${dots.length} districts with a deployment`
         }
-        className={`absolute top-3 right-3 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-[11px] font-medium transition-opacity duration-[600ms] hover:bg-white ${
+        className={`absolute top-3 right-3 flex items-center gap-2 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-slate-200/80 shadow-sm text-[11px] font-medium transition-opacity duration-600ms hover:bg-white ${
           isSpotlightOpen ? "opacity-0 pointer-events-none" : "opacity-100"
         } ${showDots ? "text-orange-700" : "text-slate-400"}`}
       >
@@ -521,7 +521,7 @@ export const IndiaMap: React.FC<IndiaMapProps> = ({
 
       {/* Legend */}
       <div
-        className={`absolute bottom-4 left-4 w-max bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-[600ms] ${
+        className={`absolute bottom-4 left-4 w-max bg-white/90 backdrop-blur-sm px-3 py-2 rounded-xl border border-slate-200/80 shadow-sm text-xs text-slate-500 transition-opacity duration-600ms ${
           isSpotlightOpen ? "opacity-0" : "opacity-100"
         }`}
       >

@@ -77,6 +77,7 @@ const DISTRICT_ALIASES: Record<string, string> = {
   "andhra pradesh|vishakhapatnam": "Visakhapatnam",
   "andhra pradesh|vishakhapatam": "Visakhapatnam",
   "andhra pradesh|nellore dt": "Nellore",
+  "andhra pradesh|nellore": "Nellore",
   "andhra pradesh|spsr nellore": "Nellore",
   // NTR district was carved out of Krishna in 2022 with Vijayawada as its
   // headquarters, so both names denote the same point. Kept apart, they plot
@@ -143,6 +144,27 @@ const DISTRICT_ALIASES: Record<string, string> = {
 /** The label for rows whose district could not be traced to a place. */
 export const UNSPECIFIED = "Unspecified";
 
+/**
+ * States / UTs whose capital city carries the same name as the state itself.
+ * A row for "Delhi" in the state "Delhi" is a real place, not a missing
+ * district, so it must not be dumped into the Unspecified bucket.
+ */
+const SELF_NAMED_PLACES = new Set(["delhi", "chandigarh", "puducherry", "pondicherry"]);
+
+/** Lowercase ASCII, letters and single spaces only. */
+export function baseForm(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    // "Nellore Dt", "Guntur Dist", "Krishna District" -> the place itself.
+    .replace(/\s+(dt|dist|district)$/, "")
+    .trim();
+}
+
 /** Values that mean "district not recorded" rather than naming a place. */
 const PLACEHOLDERS = new Set([
   "multiple",
@@ -172,17 +194,6 @@ const PLACEHOLDERS = new Set([
   // ever be called UNSPECIFIED.
   baseForm(UNSPECIFIED),
 ]);
-
-/** Lowercase ASCII, letters and single spaces only. */
-export function baseForm(value: string): string {
-  return value
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 /**
  * The leading direction word, if any. Read from the base form BEFORE
@@ -273,8 +284,10 @@ interface DistrictInput {
 
 /**
  * Group raw district rows into one entry per real place, merging spelling
- * variants. Rows whose district is blank, a placeholder, or just the state's
- * own name collapse into a single "Unspecified" entry.
+ * variants. Rows whose district is blank or a placeholder collapse into a
+ * single "Unspecified" entry. A row that merely repeats the state's own name
+ * is also Unspecified — except for Delhi, Chandigarh and Puducherry, where
+ * the state and its main city share a name and the row is a real place.
  */
 export function aggregateDistricts(
   rows: DistrictInput[],
@@ -291,7 +304,11 @@ export function aggregateDistricts(
     const raw = (row.district_or_city ?? "").trim();
     const base = baseForm(raw);
 
-    if (!base || PLACEHOLDERS.has(base) || base === stateBase) {
+    if (
+      !base ||
+      PLACEHOLDERS.has(base) ||
+      (base === stateBase && !SELF_NAMED_PLACES.has(base))
+    ) {
       if (!unspecified) {
         unspecified = {
           district: UNSPECIFIED,
