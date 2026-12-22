@@ -106,6 +106,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-BR|Rohtas": [84.02, 24.95],
   "IN-BR|Patna": [85.14, 25.59],
   "IN-BR|BHAGALPUR": [87.13, 25.286],
+  
   "IN-BR|Chakai": [86.413, 24.54],
 
   // ── Chandigarh ──
