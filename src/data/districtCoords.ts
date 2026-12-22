@@ -74,6 +74,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AP|Manglari": [80.569, 16.432],
   "IN-AP|Kalikiri": [78.802, 13.648],
   "IN-AP|Gajulamandyam": [79.6, 13.63],
+  "IN-AP|Bhimavaram": [81.52, 16.54],
 
   // ── Arunachal Pradesh ──
   "IN-AR|East Siang": [95.33, 28.07],
@@ -90,6 +91,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-AS|Hojai": [92.86, 26.0],
   "IN-AS|Mujali": [92.68, 26.35],
   "IN-AS|Silchar": [92.788, 24.83],
+  "IN-AS|Khanapara": [91.82, 26.12],
 
   // ── Bihar ──
   "IN-BR|Nalanda": [85.52, 25.2],
@@ -106,8 +108,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-BR|Rohtas": [84.02, 24.95],
   "IN-BR|Patna": [85.14, 25.59],
   "IN-BR|BHAGALPUR": [87.13, 25.286],
-  
   "IN-BR|Chakai": [86.413, 24.54],
+  "IN-BR|Khagaria": [86.47, 25.5],
 
   // ── Chandigarh ──
   "IN-CH|Chandigarh": [76.78, 30.73],
@@ -118,6 +120,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-CG|Bilaspur": [82.14, 22.08],
   "IN-CG|Surguja": [83.19, 23.12],
   "IN-CG|Durg": [81.401, 21.198],
+  "IN-CG|Lailunga": [83.38, 22.45],
 
   // ── Delhi ──
   "IN-DL|Delhi": [77.21, 28.64],
@@ -147,6 +150,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-GJ|Surat": [72.83, 21.17],
   "IN-GJ|Suraj": [72.309, 23.39],
   "IN-GJ|Pali": [72.317, 23.748],
+  "IN-GJ|Petlad": [72.8, 22.48],
+  "IN-GJ|Dantali": [72.8, 22.47], // assumes Dantali near Petlad
 
   // ── Haryana ──
   "IN-HR|Faridabad": [77.31, 28.41],
@@ -162,6 +167,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-HP|Shimla": [77.17, 31.1],
   "IN-HP|Mandi": [76.93, 31.71],
   "IN-HP|Salon": [76.121, 32.629],
+  "IN-HP|Dharamshala": [76.32, 32.22],
 
   // ── Jammu & Kashmir ──
   "IN-JK|Ramban": [75.24, 33.24],
@@ -206,6 +212,7 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-KA|Dumba Colony": [75.01, 15.46],
   "IN-KA|SULIKUNTE": [78.119, 13.039],
   "IN-KA|Kadampur": [75.695, 16.211],
+  "IN-KA|Chikmaglur": [75.77, 13.32],
 
   // ── Kerala ──
   "IN-KL|Kadappilaril": [76.52, 9.59],
@@ -246,6 +253,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-MP|Bina": [78.185, 24.171],
   "IN-MP|Kanasiya": [76.137, 23.302],
   "IN-MP|NEEMUCH": [75.183, 24.631],
+  "IN-MP|Alirapur": [74.36, 22.31], // spelling of Alirajpur
+  "IN-MP|Bhicholi Hapsi": [75.93, 22.72],
 
   // ── Maharashtra ──
   "IN-MH|Dhule": [74.78, 20.9],
@@ -300,6 +309,14 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-MH|Wardna": [78.6, 20.74],
   "IN-MH|RAHATA": [74.48, 19.717],
   "IN-MH|Bhimandi": [73.06, 19.3],
+  "IN-MH|Gondia": [80.19, 21.46],
+  "IN-MH|Sinnar": [74.0, 19.85],
+  "IN-MH|Niphad": [74.11, 20.08],
+  "IN-MH|Hingoli": [77.15, 19.72],
+  "IN-MH|Kardehalli": [75.86, 17.78],
+  "IN-MH|Gaudgaon": [76.18, 17.38], // Akkalkot taluka, assumed
+  "IN-MH|Solarpur": [75.91, 17.66], // typo of Solapur
+  "IN-MH|Ahmadnagar": [74.75, 19.09], // old name of Ahilyanagar
 
   // ── Manipur ──
   "IN-MN|Imphal": [93.94, 24.82],
@@ -310,6 +327,9 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-ML|Shillong": [91.88, 25.58],
   "IN-ML|East Khasi": [91.88, 25.45],
   "IN-ML|Ribhoi": [91.88, 25.9],
+
+  // ── Nagaland ──
+  "IN-NL|Kohima": [94.11, 25.67],
 
   // ── Odisha ──
   "IN-OD|Gajapati": [84.11, 18.78],
@@ -364,6 +384,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-RJ|Bharatpur": [77.292, 27.025],
   "IN-RJ|Raipur": [74.161, 25.401],
   "IN-RJ|Kishangarh": [74.861, 26.589],
+  "IN-RJ|Chittorgarh": [74.63, 24.88],
+  "IN-RJ|Bhilwada": [74.63, 25.35], // spelling of Bhilwara
 
   // ── Tamil Nadu ──
   "IN-TN|Nilgiris": [76.7, 11.41],
@@ -404,10 +426,13 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-TS|Karimnagar": [79.13, 18.44],
   "IN-TS|Kumuram Bheem": [79.422, 19.334],
   "IN-TS|Shahpur": [78.17, 18.896],
+  "IN-TS|Medchal": [78.48, 17.63],
+  "IN-TS|Vikarabad": [77.9, 17.34],
 
   // ── Tripura ──
   "IN-TR|Amarpur": [91.65, 23.53],
   "IN-TR|Dhalai": [91.9, 23.9],
+  "IN-TR|Khumulwng": [91.43, 23.84],
 
   // ── Uttar Pradesh ──
   "IN-UP|Varanasi": [82.99, 25.32],
@@ -475,6 +500,8 @@ const RAW_COORDS: Record<string, [number, number]> = {
   "IN-WB|Nabadwip": [88.37, 23.41],
   "IN-WB|Siliguri": [88.431, 26.716],
   "IN-WB|Jagannathpur": [88.262, 22.477],
+  "IN-WB|Malda": [88.14, 25.01],
+  "IN-WB|Murshidabad": [88.27, 24.18],
 };
 
 /**
